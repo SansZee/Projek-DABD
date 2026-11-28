@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Gambar satu poligon zona di atas frame kamera, simpan ke rules.json (versi 2).
+"""Gambar zona (poligon atau kotak) di atas frame kamera, simpan ke rules.json (versi 2).
 
 Untuk `ALLOWED_STOP_ZONE`, yang digambar adalah area **boleh berhenti** (jalur antre);
-berhenti di luar area itu yang jadi indikasi pelanggaran. `IGNORE` menutup area yang
-tidak pernah dinilai (parkiran, trotoar, bahu jalan).
+berhenti di luar area itu yang jadi indikasi pelanggaran. `NO_STOP_ZONE` menandai area
+terlarang (zebra, garis stop, kotak hijau) dan diuji pakai titik tumpu, bukan luas bbox.
+`IGNORE` menutup area yang tidak pernah dinilai (parkiran, trotoar, bahu jalan).
 
 Aturan (`rules`) berlaku global untuk semua kamera; yang per kamera hanya geometri
 zona. Kamera tanpa zona untuk suatu aturan tidak akan memicunya.
 
 Alat ini juga bisa menggambar `WRONG_WAY` (poligon + panah arah), tetapi evaluator
-`edge/rules.py` belum mengimplementasikannya; yang aktif hanya `ALLOWED_STOP_ZONE`
-dan `IGNORE`.
+`edge/rules.py` belum mengimplementasikannya; yang aktif `ALLOWED_STOP_ZONE`,
+`NO_STOP_ZONE`, dan `IGNORE`.
 
-Klik kiri menambah titik, `u` membatalkan titik terakhir, Enter/klik kanan menutup
-poligon, `r` mengulang, `q`/Esc membatalkan. Koordinat disimpan ternormalisasi 0-1.
+Mode poligon: klik kiri menambah titik, `u` membatalkan titik terakhir, Enter/klik
+kanan menutup poligon, `r` mengulang, `q`/Esc membatalkan. Mode `--rect`: cukup klik
+dua sudut berlawanan. Koordinat disimpan ternormalisasi 0-1.
 
 Contoh:
     # zona antre JGJ-157 dari klip lokal, ambil frame detik ke-10
@@ -22,6 +24,10 @@ Contoh:
 
     # area parkir toko yang diabaikan
     uv run python scripts/draw_zones.py --camera JGJ-157 --rule IGNORE --zone-id Z-TOKO
+
+    # kotak terlarang (zebra/garis stop), cukup dua sudut berlawanan
+    uv run python scripts/draw_zones.py --camera JGJ-172 --rule NO_STOP_ZONE \\
+        --zone-id Z-ZEBRA --source clips/JGJ-172-draw.mp4 --at 5 --rect
 
     # frame langsung dari stream CCTV (butuh jaringan, ±5-10 dtk)
     uv run python scripts/draw_zones.py --camera JGJ-167 --rule ALLOWED_STOP_ZONE --zone-id Z-QUEUE
@@ -76,6 +82,16 @@ BASE_DOC = {
                 "neighbor_radius": 0.25,
                 "min_moving_neighbors": 2,
                 "flow_ratio": 0.3,
+            }
+        },
+        "NO_STOP_ZONE": {
+            "params": {
+                # Berhenti di zebra/garis stop/kotak hijau. Diuji pakai titik tumpu.
+                "stop_after_s": 2,
+                "exclude_classes": ["person", "bicycle", "bus"],
+                "window_s": 2.0,
+                "move_eps": 0.01,
+                "grace_s": 1.0,
             }
         },
         "WRONG_WAY": {
@@ -147,6 +163,13 @@ def parse_points(text: str):
             x, y = chunk.split(",")
             points.append((float(x), float(y)))
     return points
+
+
+def rect_points(a, b):
+    """Dua sudut berlawanan -> empat titik poligon (kotak sejajar sumbu)."""
+    x1, x2 = sorted((a[0], b[0]))
+    y1, y2 = sorted((a[1], b[1]))
+    return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
 
 
 def unit_vector(tail, head, width: int, height: int):
@@ -225,20 +248,28 @@ def validate_doc(doc: dict) -> list[str]:
     return errors
 
 
-def annotate(frame, points, hint: str, arrow=(), phase: str = "polygon"):
+def annotate(frame, points, hint: str, arrow=(), phase: str = "polygon", rect: bool = False):
     img = frame.copy()
-    if len(points) >= 3:
+    if rect and len(points) == 2:
+        x1, y1 = (int(v) for v in points[0])
+        x2, y2 = (int(v) for v in points[1])
         overlay = img.copy()
-        cv2.fillPoly(overlay, [np.array(points, dtype=np.int32)], (0, 255, 255))
+        cv2.rectangle(overlay, (x1, y1), (x2, y2), (0, 255, 255), -1)
         cv2.addWeighted(overlay, 0.25, img, 0.75, 0, img)
-    if len(points) > 1:
-        cv2.polylines(
-            img,
-            [np.array(points, dtype=np.int32)],
-            phase != "polygon",
-            (0, 255, 255),
-            2,
-        )
+        cv2.rectangle(img, (x1, y1), (x2, y2), (0, 255, 255), 2)
+    else:
+        if len(points) >= 3:
+            overlay = img.copy()
+            cv2.fillPoly(overlay, [np.array(points, dtype=np.int32)], (0, 255, 255))
+            cv2.addWeighted(overlay, 0.25, img, 0.75, 0, img)
+        if len(points) > 1:
+            cv2.polylines(
+                img,
+                [np.array(points, dtype=np.int32)],
+                phase != "polygon",
+                (0, 255, 255),
+                2,
+            )
     for p in points:
         cv2.circle(img, p, 5, (0, 255, 255), -1)
     if len(arrow) == 2:
@@ -250,22 +281,25 @@ def annotate(frame, points, hint: str, arrow=(), phase: str = "polygon"):
     return img
 
 
-def draw_interactive(frame, zone_id: str, rule: str, need_arrow: bool):
-    """Fase 1 poligon, fase 2 panah arah (hanya untuk WRONG_WAY)."""
+def draw_interactive(frame, zone_id: str, rule: str, need_arrow: bool, rect: bool = False):
+    """Fase 1 geometri (poligon, atau kotak 2 klik), fase 2 panah (khusus WRONG_WAY)."""
     points: list[tuple[int, int]] = []
     arrow: list[tuple[int, int]] = []
     state = {"close": False, "cancel": False, "phase": "polygon"}
-    window = f"zona {zone_id} ({rule}) - klik kiri: titik | Enter: tutup | u: undo | r: reset | q: batal"
+    mode = "2 sudut kotak" if rect else "titik poligon"
+    window = f"zona {zone_id} ({rule}) - klik kiri: {mode} | Enter: tutup | u: undo | r: reset | q: batal"
 
     def on_mouse(event, x, y, _flags, _param):
         if event == cv2.EVENT_LBUTTONDOWN:
             if state["phase"] == "polygon":
                 points.append((x, y))
+                if rect and len(points) == 2:
+                    state["close"] = True
             elif len(arrow) < 2:
                 arrow.append((x, y))
                 state["close"] = len(arrow) == 2
         elif event == cv2.EVENT_RBUTTONDOWN:
-            if state["phase"] == "polygon" and len(points) >= 3:
+            if state["phase"] == "polygon" and len(points) >= (2 if rect else 3):
                 state["close"] = True
 
     try:
@@ -279,15 +313,19 @@ def draw_interactive(frame, zone_id: str, rule: str, need_arrow: bool):
     try:
         while True:
             if state["phase"] == "polygon":
-                hint = f"{len(points)} titik - Enter untuk tutup, minimal 3"
+                hint = (
+                    f"{len(points)} sudut - klik 2 sudut kotak, u undo, q batal"
+                    if rect
+                    else f"{len(points)} titik - Enter untuk tutup, minimal 3"
+                )
             else:
                 hint = "klik EKOR lalu KEPALA panah = arah arus yang benar (u ulang, q batal)"
-            cv2.imshow(window, annotate(frame, points, hint, arrow, state["phase"]))
+            cv2.imshow(window, annotate(frame, points, hint, arrow, state["phase"], rect))
             key = cv2.waitKey(20) & 0xFF
 
             if state["phase"] == "polygon":
                 if state["close"] or key in (13, 10, 32):
-                    if len(points) >= 3:
+                    if len(points) >= (2 if rect else 3):
                         if need_arrow:
                             state.update(phase="arrow", close=False)
                             continue
@@ -350,6 +388,12 @@ def self_test() -> int:
     assert normalize([(640, 360)], 1280, 720) == [[0.5, 0.5]]
     assert normalize([(-5, 800)], 1280, 720) == [[0.0, 1.0]]
     assert normalize([(1279, 1)], 1280, 720) == [[0.9992, 0.0014]]
+    assert rect_points((200, 100), (10, 20)) == [
+        (10, 20),
+        (200, 20),
+        (200, 100),
+        (10, 100),
+    ]
 
     # panah: arah dasar + penolakan vektor nol
     assert unit_vector((100, 360), (1100, 360), 1280, 720) == [1.0, 0.0]
@@ -474,7 +518,7 @@ def main() -> int:
     ap.add_argument(
         "--rule",
         default="ALLOWED_STOP_ZONE",
-        help="nama aturan dari katalog (ALLOWED_STOP_ZONE, WRONG_WAY, IGNORE)",
+        help="nama aturan dari katalog (ALLOWED_STOP_ZONE, NO_STOP_ZONE, WRONG_WAY, IGNORE)",
     )
     ap.add_argument("--source", help="file video/gambar atau URL; kosong = stream CCTV kamera")
     ap.add_argument("--at", type=float, default=5.0, help="detik frame yang diambil (file video)")
@@ -488,10 +532,18 @@ def main() -> int:
         "--points",
         help="lewati jendela: titik poligon dalam piksel, dipisah ';' (misal '640,300;900,300;900,500')",
     )
+    ap.add_argument(
+        "--rect",
+        action="store_true",
+        help="gambar kotak sejajar sumbu: 2 sudut berlawanan (klik atau --points), bukan poligon bebas",
+    )
     ap.add_argument("--out", default="rules.json", help="file rules tujuan (digabung, bukan ditimpa)")
     ap.add_argument("--check", metavar="FILE", help="validasi file rules lalu keluar")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
+
+    if args.rect and args.rule == "WRONG_WAY":
+        ap.error("--rect tidak bisa dipakai untuk WRONG_WAY (butuh panah arah)")
 
     if args.self_test:
         return self_test()
@@ -535,11 +587,19 @@ def main() -> int:
     if args.points:
         points = parse_points(args.points)
         print(f"{len(points)} titik dari --points")
+        if args.rect:
+            if len(points) != 2:
+                raise SystemExit("--rect butuh tepat 2 titik sudut (misal '640,300;900,500')")
+            points = rect_points(*points)
     else:
         need_arrow = args.rule == "WRONG_WAY" and not args.allowed_vector
-        points, arrow = draw_interactive(frame, args.zone_id, args.rule, need_arrow)
+        points, arrow = draw_interactive(
+            frame, args.zone_id, args.rule, need_arrow, args.rect
+        )
         if need_arrow:
             vector = unit_vector(arrow[0], arrow[1], width, height)
+        if args.rect:
+            points = rect_points(points[0], points[1])
 
     zone = build_zone(doc, args, normalize(points, width, height), vector)
     action = merge_zone(doc, args.camera, (width, height), zone)

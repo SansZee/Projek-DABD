@@ -29,6 +29,7 @@ from collections import Counter, deque
 from pathlib import Path
 
 ALLOWED = "ALLOWED_STOP_ZONE"
+FORBIDDEN = "NO_STOP_ZONE"
 IGNORE = "IGNORE"
 GRID = 5  # sampel 5x5 per bbox untuk mengukur luas yang masuk poligon
 
@@ -66,89 +67,203 @@ def anchor(bbox):
     return (x1 + x2) / 2.0, y2
 
 
-def rule_params(rules: dict) -> dict:
-    return rules.get("rules", {}).get(ALLOWED, {}).get("params", {})
+def zone_params(rules: dict, rule: str, zone: dict | None = None) -> dict:
+    """Parameter global aturan, ditimpa oleh `params` milik zona."""
+    params = dict(rules.get("rules", {}).get(rule, {}).get("params", {}))
+    if zone:
+        params.update(zone.get("params") or {})
+    return params
 
 
-def polygons(rules: dict, camera: str, rule: str):
+def zones_of(rules: dict, camera: str, rule: str) -> list[dict]:
     return [
-        z["polygon"]
-        for z in rules.get("cameras", {}).get(camera, {}).get("zones", [])
-        if z.get("rule") == rule
+        zone
+        for zone in rules.get("cameras", {}).get(camera, {}).get("zones", [])
+        if zone.get("rule") == rule
     ]
 
 
-def evaluate(messages, rules: dict, spf: float | None = None):
-    """Kembalikan (events, ringkasan). `spf` = detik sumber per frame yang diproses."""
-    params = rule_params(rules)
-    stop_after_s = params.get("stop_after_s", 5)
-    parked_after_s = params.get("parked_after_s", 120)
-    window_s = params.get("window_s", 3.0)
-    move_eps = params.get("move_eps", 0.01)
-    grace_s = params.get("grace_s", 1.0)
-    min_inside = params.get("min_inside_ratio", 0.5)
-    neighbor_radius = params.get("neighbor_radius", 0.25)
-    min_movers = params.get("min_moving_neighbors", 2)
-    flow_ratio = params.get("flow_ratio", 0.3)
-    exclude = set(params.get("exclude_classes", []))
+def displacement(trail, t: float, window_s: float) -> float:
+    """Perpindahan titik tumpu dalam `window_s` terakhir."""
+    recent = [(x, y) for ts, x, y in trail if t - ts <= window_s]
+    if len(recent) < 2:
+        return 0.0
+    (x0, y0), (x1, y1) = recent[0], recent[-1]
+    return math.hypot(x1 - x0, y1 - y0)
 
+
+def make_event(
+    camera: str,
+    rule: str,
+    zone_id: str,
+    kind: str,
+    det: dict,
+    anchor_xy,
+    t: float,
+    since: float,
+    ratio: float,
+    flow: float = 1.0,
+) -> dict:
+    return {
+        "event_id": f"{camera}/{det['track_id']}/{kind}/{int(since * 1000)}",
+        "camera_id": camera,
+        "zone_id": zone_id,
+        "rule": rule,
+        "track_id": det["track_id"],
+        "cls": det["cls"],
+        "kind": kind,
+        "ts": int(t * 1000),
+        "started_ts": int(since * 1000),
+        "duration_s": round(t - since, 1),
+        "inside_ratio": round(ratio, 2),
+        "flow_ratio": round(flow, 2),
+        "anchor": [round(anchor_xy[0], 4), round(anchor_xy[1], 4)],
+        "label": "indikasi",
+    }
+
+
+def evaluate(messages, rules: dict, spf: float | None = None):
+    """Kembalikan (events, ringkasan). `spf` = detik sumber per frame yang diproses.
+
+    Dua jenis aturan:
+    - ALLOWED_STOP_ZONE: sah kalau >= `min_inside_ratio` luas bbox di dalam poligon.
+      Butuh syarat arus supaya antrean lampu merah tidak ikut dilaporkan.
+    - NO_STOP_ZONE: dilarang berhenti. Diuji pakai titik tumpu (anchor), bukan luas
+      bbox, supaya sudut kosong bbox miring tidak ikut terhitung.
+    """
     history: dict[tuple[str, int], deque] = {}
-    state: dict[tuple[str, int], dict] = {}
+    state: dict[tuple, dict] = {}
     events: list[dict] = []
     frames = Counter()
     skipped_no_id = 0
     allowed_seen = 0
     ignored_seen = 0
+    forbidden_seen = 0
 
     for msg in messages:
         camera = msg["camera_id"]
         frames[camera] += 1
-        allowed = polygons(rules, camera, ALLOWED)
-        if not allowed:
+        allowed_zones = zones_of(rules, camera, ALLOWED)
+        forbidden_zones = zones_of(rules, camera, FORBIDDEN)
+        if not allowed_zones and not forbidden_zones:
             continue
-        ignore = polygons(rules, camera, IGNORE)
+        ignore_zones = zones_of(rules, camera, IGNORE)
         t = msg["frame_id"] * spf if spf else msg["frame_ts"] / 1000.0
 
-        # Lewat 1: perbarui riwayat gerak semua kendaraan di frame ini.
+        # Lewat 1: riwayat gerak semua kendaraan di frame ini.
         track = {}
         for det in msg["detections"]:
-            if det["cls"] in exclude:
-                continue
-            track_id = det["track_id"]
-            if track_id < 0:
+            tid = det["track_id"]
+            if tid < 0:
                 skipped_no_id += 1
                 continue
-            if any(bbox_inside_ratio(det["bbox"], poly) >= min_inside for poly in ignore):
+            if any(
+                bbox_inside_ratio(det["bbox"], zone["polygon"])
+                >= zone_params(rules, IGNORE, zone).get("min_inside_ratio", 0.5)
+                for zone in ignore_zones
+            ):
                 ignored_seen += 1
                 continue
             ax, ay = anchor(det["bbox"])
-            trail = history.setdefault((camera, track_id), deque())
+            trail = history.setdefault((camera, tid), deque())
             trail.append((t, ax, ay))
-            while trail and t - trail[0][0] > window_s:
+            while trail and t - trail[0][0] > 5.0:
                 trail.popleft()
-            moved = math.hypot(ax - trail[0][1], ay - trail[0][2]) if len(trail) > 1 else None
-            track[track_id] = {
-                "det": det,
-                "anchor": (ax, ay),
-                "moving": moved is not None and moved > move_eps,
-            }
+            track[tid] = {"det": det, "anchor": (ax, ay), "trail": trail}
 
-        movers = [tid for tid, info in track.items() if info["moving"]]
+        allowed_params = zone_params(
+            rules, ALLOWED, allowed_zones[0] if allowed_zones else None
+        )
+        allowed_exclude = set(allowed_params.get("exclude_classes", []))
+        movers = {
+            tid
+            for tid, info in track.items()
+            if info["det"]["cls"] not in allowed_exclude
+            and displacement(
+                info["trail"],
+                t,
+                allowed_params.get("window_s", 3.0),
+            )
+            > allowed_params.get("move_eps", 0.01)
+        }
 
-        # Lewat 2: nilai syarat diam + arus di sekitar.
+        # Lewat 2: nilai tiap track, zona terlarang lebih dulu.
         touched = set()
-        for track_id, info in track.items():
-            key = (camera, track_id)
+        for tid, info in track.items():
             det = info["det"]
             ax, ay = info["anchor"]
-            touched.add(key)
+            touched.add((camera, tid))
 
-            ratio = max(bbox_inside_ratio(det["bbox"], poly) for poly in allowed)
+            hit = None
+            for zone in forbidden_zones:
+                params = zone_params(rules, FORBIDDEN, zone)
+                if det["cls"] in params.get("exclude_classes", []):
+                    continue
+                if point_in_polygon(ax, ay, zone["polygon"]):
+                    hit = (zone, params)
+                    break
+
+            if hit is not None:
+                zone, params = hit
+                forbidden_seen += 1
+                ratio = bbox_inside_ratio(det["bbox"], zone["polygon"])
+                key = (camera, tid, FORBIDDEN, zone["zone_id"])
+                if displacement(
+                    info["trail"], t, params.get("window_s", 2.0)
+                ) > params.get("move_eps", 0.01):
+                    state.pop(key, None)
+                    continue
+                st = state.get(key)
+                if st is None:
+                    st = state[key] = {
+                        "since": t,
+                        "last": t,
+                        "kinds": set(),
+                        "ratio": ratio,
+                    }
+                st["last"] = t
+                st["ratio"] = max(st["ratio"], ratio)
+                duration = t - st["since"]
+                if (
+                    "stopped" not in st["kinds"]
+                    and duration >= params.get("stop_after_s", 2.0)
+                ):
+                    st["kinds"].add("stopped")
+                    events.append(
+                        make_event(
+                            camera,
+                            FORBIDDEN,
+                            zone["zone_id"],
+                            "stopped",
+                            det,
+                            (ax, ay),
+                            t,
+                            st["since"],
+                            st["ratio"],
+                        )
+                    )
+                continue
+
+            if not allowed_zones:
+                continue
+            zone, ratio = max(
+                (
+                    (zone, bbox_inside_ratio(det["bbox"], zone["polygon"]))
+                    for zone in allowed_zones
+                ),
+                key=lambda item: item[1],
+            )
+            params = zone_params(rules, ALLOWED, zone)
+            if det["cls"] in params.get("exclude_classes", []):
+                continue
+            min_inside = params.get("min_inside_ratio", 0.5)
+            key = (camera, tid, ALLOWED, zone["zone_id"])
+
             if ratio >= min_inside:
                 allowed_seen += 1
                 state.pop(key, None)
                 continue
-            if info["moving"]:
+            if tid in movers:
                 state.pop(key, None)
                 continue
 
@@ -156,72 +271,82 @@ def evaluate(messages, rules: dict, spf: float | None = None):
             if st is None:
                 st = state[key] = {
                     "since": t,
-                    "cls": det["cls"],
-                    "kinds": set(),
                     "last": t,
+                    "kinds": set(),
                     "frames": 0,
                     "flow_frames": 0,
-                    "inside_ratio": ratio,
+                    "ratio": ratio,
                 }
             st["last"] = t
             st["frames"] += 1
+            st["ratio"] = ratio
 
             nearby = sum(
                 1
-                for tid in movers
-                if tid != track_id
+                for other in movers
+                if other != tid
                 and math.hypot(
-                    track[tid]["anchor"][0] - ax, track[tid]["anchor"][1] - ay
+                    track[other]["anchor"][0] - ax,
+                    track[other]["anchor"][1] - ay,
                 )
-                <= neighbor_radius
+                <= params.get("neighbor_radius", 0.25)
             )
-            if nearby >= min_movers:
+            if nearby >= params.get("min_moving_neighbors", 2):
                 st["flow_frames"] += 1
+            flow = st["flow_frames"] / st["frames"]
+            if flow < params.get("flow_ratio", 0.3):
+                continue
 
             duration = t - st["since"]
-            if st["flow_frames"] / st["frames"] < flow_ratio:
-                continue
-            for threshold, kind in ((stop_after_s, "stopped"), (parked_after_s, "parked")):
+            for threshold, kind in (
+                (params.get("stop_after_s", 5), "stopped"),
+                (params.get("parked_after_s", 120), "parked"),
+            ):
                 if kind in st["kinds"] or duration < threshold:
                     continue
                 st["kinds"].add(kind)
                 events.append(
-                    {
-                        "event_id": (
-                            f"{camera}/{track_id}/{kind}/{int(st['since'] * 1000)}"
-                        ),
-                        "camera_id": camera,
-                        "zone_id": None,
-                        "rule": ALLOWED,
-                        "track_id": track_id,
-                        "cls": det["cls"],
-                        "kind": kind,
-                        "ts": int(t * 1000),
-                        "started_ts": int(st["since"] * 1000),
-                        "duration_s": round(duration, 1),
-                        "inside_ratio": round(ratio, 2),
-                        "flow_ratio": round(st["flow_frames"] / st["frames"], 2),
-                        "anchor": [round(ax, 4), round(ay, 4)],
-                        "label": "indikasi",
-                    }
+                    make_event(
+                        camera,
+                        ALLOWED,
+                        zone["zone_id"],
+                        kind,
+                        det,
+                        (ax, ay),
+                        t,
+                        st["since"],
+                        st["ratio"],
+                        flow,
+                    )
                 )
 
+        grace = allowed_params.get("grace_s", 1.0)
         for key, st in list(state.items()):
-            if key[0] == camera and key not in touched and t - st["last"] > grace_s:
-                del state[key]
+            if key[0] == camera and (key[0], key[1]) not in touched:
+                if t - st["last"] > grace:
+                    del state[key]
         for key, trail in list(history.items()):
             if key[0] == camera and key not in touched:
-                if trail and t - trail[-1][0] > grace_s:
+                if trail and t - trail[-1][0] > grace:
                     del history[key]
 
+    by_rule = Counter(
+        (event["rule"], event["kind"]) for event in events
+    )
     summary = {
         "frames_per_camera": dict(frames),
         "events": len(events),
         "by_camera_kind": {
             f"{c}/{k}": n
-            for (c, k), n in Counter((e["camera_id"], e["kind"]) for e in events).items()
+            for (c, k), n in Counter(
+                (e["camera_id"], e["kind"]) for e in events
+            ).items()
+        },
+        "by_rule_kind": {
+            f"{r}/{k}": n for (r, k), n in by_rule.items()
         },
         "detections_in_allowed_area": allowed_seen,
+        "detections_in_forbidden_area": forbidden_seen,
         "detections_in_ignore_area": ignored_seen,
         "skipped_no_track_id": skipped_no_id,
     }
@@ -298,6 +423,7 @@ def self_test() -> int:
     events, _ = evaluate([msg(i, [(7, "car", outside)] + movers(i)) for i in range(10)], rules, spf=0.25)
     assert len(events) == 1, events
     assert events[0]["kind"] == "stopped" and events[0]["rule"] == ALLOWED
+    assert events[0]["zone_id"] == "Z-QUEUE"
     assert events[0]["inside_ratio"] == 0.0 and events[0]["flow_ratio"] >= 0.3
 
     # episode berlanjut -> parked menyusul, satu per jenis
@@ -344,6 +470,48 @@ def self_test() -> int:
     events, summary = evaluate([msg(i, dets(i)) for i in range(20)], rules_ignore, spf=0.25)
     assert events == [], events
     assert summary["detections_in_ignore_area"] == 20, summary
+
+    # --- zona terlarang: uji titik tumpu, bukan luas bbox ---
+    rf = json.loads(json.dumps(rules))
+    rf["rules"][FORBIDDEN] = {
+        "params": {
+            "stop_after_s": 0.5,
+            "window_s": 0.5,
+            "move_eps": 0.01,
+            "exclude_classes": ["person", "bicycle", "bus"],
+        }
+    }
+    rf["cameras"]["X"]["zones"].append(
+        {
+            "zone_id": "Z-ZEBRA",
+            "rule": FORBIDDEN,
+            "polygon": [[0.55, 0.7], [0.85, 0.7], [0.85, 0.95], [0.55, 0.95]],
+        }
+    )
+
+    # hanya 20% luas bbox di zona, tapi titik tumpu (0.65, 0.85) di dalam
+    low = (0.55, 0.30, 0.75, 0.85)
+    events, summary = evaluate([msg(i, [(9, "car", low)]) for i in range(6)], rf, spf=0.25)
+    assert len(events) == 1, events
+    assert events[0]["rule"] == FORBIDDEN and events[0]["zone_id"] == "Z-ZEBRA", events
+    assert events[0]["inside_ratio"] < 0.5, events
+    assert summary["detections_in_forbidden_area"] == 6
+
+    # bergerak melewati zona terlarang -> bukan berhenti
+    crossing = [
+        msg(i, [(9, "car", (0.55 + 0.02 * i, 0.30, 0.75 + 0.02 * i, 0.85))])
+        for i in range(10)
+    ]
+    assert evaluate(crossing, rf, spf=0.25)[0] == []
+
+    # kelas dikecualikan tidak pernah jadi pelanggaran
+    assert evaluate([msg(i, [(9, "person", low)]) for i in range(6)], rf, spf=0.25)[0] == []
+
+    # params per zona menimpa global (0,2 dtk vs 0,5 dtk)
+    rf2 = json.loads(json.dumps(rf))
+    rf2["cameras"]["X"]["zones"][-1]["params"] = {"stop_after_s": 0.2}
+    events, _ = evaluate([msg(i, [(9, "car", low)]) for i in range(2)], rf2, spf=0.25)
+    assert len(events) == 1, events
 
     print("self-test ok")
     return 0

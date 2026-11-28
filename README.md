@@ -10,10 +10,10 @@ dan di-batch di laptop lain untuk insight (jumlah kendaraan, pelanggaran, jenisn
 
 ```
 edge/
-  rules.py              # evaluator aturan (ALLOWED_STOP_ZONE, IGNORE) + self-test
+  rules.py              # evaluator aturan (ALLOWED_STOP_ZONE, NO_STOP_ZONE, IGNORE) + self-test
 scripts/
   live_rules.py         # entrypoint: CCTV/file → deteksi → event
-  draw_zones.py         # gambar poligon zona, gabung ke rules.json
+  draw_zones.py         # gambar poligon/kotak zona, gabung ke rules.json
   cctv_cameras.tsv      # kamera yang dipakai
 rules.json              # katalog aturan + geometri zona per kamera
 laporan/                # laporan progres + bukti (PNG)
@@ -57,6 +57,9 @@ Daftar lengkap ada di `scripts/cctv_cameras.tsv`; URL stream dibentuk dari slug 
   Kendaraan jadi indikasi kalau tiga syarat terpenuhi bersamaan: (1) kurang dari 50%
   luas bbox di dalam poligon, (2) diam ≥ 5 detik, (3) ada ≥ 2 kendaraan lain bergerak
   dalam radius 0,25 frame. Syarat ketiga mematikan false positive antrean lampu merah.
+- **`NO_STOP_ZONE`** — area terlarang (zebra, garis stop, kotak hijau). Diuji pakai
+  **titik tumpu** (tengah-bawah bbox), bukan luas bbox, jadi sudut kosong bbox yang
+  miring tidak ikut dihitung. Diam ≥ 2 detik sudah cukup; tanpa syarat arus.
 - **`IGNORE`** — area yang tidak pernah dinilai (parkiran, trotoar, bahu jalan).
 - Semua keluaran berlabel **indikasi**, bukan putusan. Status lampu tidak ada di
   stream, jadi "menerobos merah" tidak bisa dibuktikan.
@@ -92,13 +95,14 @@ tapi MediaMTX tetap lebih stabil untuk produksi.
 Satu baris JSON per event (stderr hanya ringkasan):
 
 ```json
-{"event_id":"JGJ-157/42/stopped/1700000000000","camera_id":"JGJ-157","zone_id":null,
+{"event_id":"JGJ-157/42/stopped/1700000000000","camera_id":"JGJ-157","zone_id":"Z-QUEUE",
  "rule":"ALLOWED_STOP_ZONE","track_id":42,"cls":"car","kind":"stopped",
  "ts":1700000005000,"started_ts":1700000000000,"duration_s":5.0,
  "inside_ratio":0.0,"flow_ratio":0.6,"anchor":[0.51,0.83],"label":"indikasi"}
 ```
 
-`kind` = `stopped` (≥ 5 detik) atau `parked` (≥ 120 detik). `zone_id` belum diisi.
+`kind` = `stopped` atau `parked`; `zone_id` menunjukkan zona yang memicu. Zona
+`NO_STOP_ZONE` memakai `kind` `stopped` dengan ambang 2 detik.
 `track_id` hanya unik dalam satu sesi kamera; restart worker mengulang ID.
 
 ## Menggambar zona
@@ -109,11 +113,16 @@ uv run python scripts/draw_zones.py --camera JGJ-157 --rule ALLOWED_STOP_ZONE \
 
 uv run python scripts/draw_zones.py --camera JGJ-157 --rule IGNORE --zone-id Z-TOKO
 
+# area terlarang cukup dua sudut (kotak), bukan poligon bebas
+uv run python scripts/draw_zones.py --camera JGJ-172 --rule NO_STOP_ZONE \
+  --zone-id Z-ZEBRA --source clips/JGJ-172-draw.mp4 --at 5 --rect
+
 uv run python scripts/draw_zones.py --check rules.json   # validasi
 uv run python scripts/draw_zones.py --self-test          # tanpa jendela
 ```
 
-Klik kiri menambah titik, `u` membatalkan, Enter/klik kanan menutup poligon,
+Mode poligon: klik kiri menambah titik, `u` membatalkan, Enter/klik kanan menutup
+poligon. Mode `--rect`: klik dua sudut berlawanan, langsung tersimpan.
 `q`/Esc membatalkan. Koordinat disimpan ternormalisasi 0–1.
 
 ## Evaluasi offline

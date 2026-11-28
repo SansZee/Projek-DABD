@@ -1,29 +1,31 @@
 # Pembagian Tugas — Traffic Violation Mesh
 
-Deadline: **21 Desember 2026** · 4 orang · 15 hari kerja efektif (29 Nov – 18 Des)
+Deadline: **21 Desember 2026** · 4 orang · 21 hari kalender (28 Nov – 18 Des)
 Rujukan rencana: [`pipeline-end-to-end.md`](pipeline-end-to-end.md)
 
 Dokumen ini memecah rencana end-to-end menjadi tugas yang bisa dikerjakan paralel.
 Setiap tugas menyebut bagian rencana yang dirujuk (`§`) dan bukti yang harus ada.
-Nama A–D hanya placeholder; isi nama asli sebelum dipakai.
+Kode A–D dipakai di seluruh dokumen; nama pelaksana ada di tabel beban.
 
 ---
 
 ## 1. Ringkasan beban
 
-| Orang | Peran | Estimasi | Status |
-|---|---|---:|---|
-| A | Platform & stream lead | ±17 pd | kritis (jalur utama) |
-| B | Batch, DQ & governance | ±16 pd | kritis (data batch) |
-| C | ML engineer | ±15 pd | menunggu Gold |
-| D | Serving, ops & security | ±16,5 pd | menunggu mart |
+| Kode | Nama | Peran | Estimasi | Status |
+|---|---|---|---:|---|
+| A | **Kesan** | Platform & stream lead | ±17 pd | kritis (jalur utama) |
+| B | **Kayla** | Batch, DQ & governance | ±16 pd | kritis (data batch) |
+| C | **Bagus** | ML engineer | ±15 pd | menunggu Gold |
+| D | **IIM** | Serving, ops & security | ±16,5 pd | menunggu mart |
 
 Total ±64,5 person-day. Kapasitas 4 × 15 hari = 60 pd, jadi ada defisit ±4,5 pd.
 Defisit ditutup dengan 2–3 malam di minggu 16–18 Des, bukan dengan menambah fitur.
 
 **Pembagian ADR** (wajib, TBP §3.3):
-A = ADR-01 (broker) + ADR-03 (processor) · B = ADR-02 (storage) + ADR-05 (recovery) ·
-C = ADR-04 (inference) · D = keamanan + threat checklist.
+**Kesan** (A) = ADR-01 (broker) + ADR-03 (processor) ·
+**Kayla** (B) = ADR-02 (storage) + ADR-05 (recovery) ·
+**Bagus** (C) = ADR-04 (inference) ·
+**IIM** (D) = keamanan + threat checklist.
 Setiap orang juga memilik satu bagian demo, karena penilaian menuntut tiap anggota
 bisa menjelaskan komponennya.
 
@@ -31,17 +33,21 @@ bisa menjelaskan komponennya.
 
 ## 2. Timeline dan gerbang
 
-| Periode | Target bersama | Gerbang (harus lulus) |
-|---|---|---|
-| 29 Nov – 1 Des | M0 tulang: compose, Kafka, MinIO, Postgres, skema Avro, producer | `docker compose up` sehat + event nyata masuk topik |
-| 2 – 8 Des | M1 stream + M2 batch inti | event → Gold → Postgres; `dim_*` siap |
-| 9 – 15 Des | M3 ML + M4 serving + DQ | API + dashboard + `prediction` hidup |
-| 16 – 18 Des | M5 hardening + M6 bukti | semua bukti F-01..F-20 terkumpul |
-| 19 – 20 Des | dokumen, video, rehearsal | demo 10 menit lancar tanpa perbaikan |
-| 21 Des | deadline | submit/demo |
+Kolom berisi **ID tugas yang harus selesai** pada periode itu.
 
-Aturan gerbang: kalau gerbang 8 Des tidak lulus, **pangkas benchmark dan kedalaman
-dokumentasi**, bukan fitur WAJIB.
+| Periode | Kesan (A) | Kayla (B) | Bagus (C) | IIM (D) | Gerbang |
+|---|---|---|---|---|---|
+| 28 Nov – 2 Des | A1, A2, A3, A9 | B1, B2 | C1, C2 (mulai tulis) | D1, D5 (mulai) | compose sehat + event nyata masuk topik |
+| 3 – 8 Des | A4, A5 | B3, B4 | C2 (kode + uji data awal) | D2, D5 | Silver stream + `dim_*` siap |
+| 9 – 15 Des | A6, A7 | B5, B6, B7 | C2 selesai, C3, C4, C5, C8 | D3, D4, D6 | Gold → Postgres (12 Des); API + dashboard + `prediction` (15 Des) |
+| 16 – 18 Des | A8 | B8, B9 | C6, C7, C9 | D7 + hardening | semua bukti F-01..F-20 terkumpul |
+| 19 – 20 Des | demo + video | runbook + evidence | laporan ML | access matrix + audit | demo 10 menit lancar tanpa perbaikan |
+| 21 Des | deadline | — | — | — | submit/demo |
+
+Gerbang keras: **2 Des** compose + event; **8 Des** Silver + dimensi; **12 Des**
+Gold → Postgres; **15 Des** API + dashboard + prediction; **18 Des** semua bukti.
+Kalau gerbang 12 Des tidak lulus, **pangkas benchmark dan kedalaman dokumentasi**,
+bukan fitur WAJIB.
 
 ---
 
@@ -50,7 +56,7 @@ dokumentasi**, bukan fitur WAJIB.
 Format: `ID · tugas · ref · estimasi · prasyarat · bukti selesai`.
 Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.md`.
 
-### A — Platform & stream lead
+### A — Kesan · Platform & stream lead
 
 | Status | ID | Tugas | Ref | pd | Prasyarat | Bukti selesai |
 |---|---|---|---|---|---|---|
@@ -64,7 +70,7 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 | ☐ | A8 | Benchmark stream + ADR-01/03 | §18, §21 | 2 | A7 | CSV p50/p95 latency, throughput, analisis |
 | ☐ | A9 | Service Caddy di compose (routing + TLS) | §14 | 0,5 | A1 | `https://localhost` membuka service |
 
-### B — Batch, DQ & governance
+### B — Kayla · Batch, DQ & governance
 
 | Status | ID | Tugas | Ref | pd | Prasyarat | Bukti selesai |
 |---|---|---|---|---|---|---|
@@ -78,12 +84,12 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 | ☐ | B8 | Backup + restore drill (`pg_dump`, `mc mirror`) | §16, F-17 | 2 | A7, B4 | checksum before/after + timeline |
 | ☐ | B9 | Data dictionary + evidence index | §15, F-20 | 1,5 | B4 | semua dataset & bukti F tertaut |
 
-### C — ML engineer
+### C — Bagus · ML engineer
 
 | Status | ID | Tugas | Ref | pd | Prasyarat | Bukti selesai |
 |---|---|---|---|---|---|---|
 | ☐ | C1 | MLflow (backend Postgres, artifact MinIO) | F-11 | 1,5 | A1 | run hello + artifact tersimpan |
-| ☐ | C2 | Feature builder `features_camera_hourly` + label jam berikutnya | §10 | 2,5 | A6, B4 | tabel fitur + definisi label |
+| ☐ | C2 | Feature builder `features_camera_hourly` + label jam berikutnya (kode bisa ditulis sejak 28 Nov, data menunggu A6+B4) | §10 | 2,5 | A6, B4 | tabel fitur + definisi label |
 | ☐ | C3 | Eksperimen baseline (seasonal naive) vs kandidat (HistGradientBoosting) | F-11 | 3 | C2 | 2 run di test set sama, MAE/RMSE |
 | ☐ | C4 | Registry + versioning (git SHA, versi dataset Delta, stage) | F-11 | 1 | C3 | model Staging, metadata lengkap |
 | ☐ | C5 | Batch inference → tabel `prediction` | F-12 | 2,5 | C4, D1 | `input_record_id`, `model_version`, `predicted_at` |
@@ -92,7 +98,7 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 | ☐ | C8 | Spek panel ML untuk dashboard (diserahkan ke D) | §12, F-13 | 0,5 | C5 | daftar metrik/kolom |
 | ☐ | C9 | Bantu D: panel ML Streamlit dan uji alert | §12–13 | 1,5 | D4, D6 | panel tampil, alert teruji |
 
-### D — Serving, ops & security
+### D — IIM · Serving, ops & security
 
 | Status | ID | Tugas | Ref | pd | Prasyarat | Bukti selesai |
 |---|---|---|---|---|---|---|
@@ -110,14 +116,14 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 
 | Dari | Ke | Kapan | Isi |
 |---|---|---|---|
-| A | B, C, D | 1 Des | skema Avro, nama topik, path Delta, `docker-compose.yml` |
-| D | A | 1 Des | nama tabel/kolom mart, `.env.example`, token 3 role |
-| B | A, C | 9 Des | `dim_camera`, `dim_weather`, `dim_calendar` di Gold |
-| A | C, D | 10 Des | `gold/features_camera_hourly` + `fact_*` + `agg_*` |
-| A, B | D | 10 Des | definisi mart final (kolom + grain) |
-| C | D | 13 Des | tabel `prediction` + kontrak endpoint |
-| D | semua | 15 Des | API + dashboard siap demo, link akses |
-| semua | B | 18 Des | bukti per F untuk `docs/evidence.md` |
+| Kesan (A) | Kayla, Bagus, IIM | 1 Des | skema Avro, nama topik, path Delta, `docker-compose.yml` |
+| IIM (D) | Kesan (A) | 1 Des | nama tabel/kolom mart, `.env.example`, token 3 role |
+| Kayla (B) | Kesan, Bagus | 9 Des | `dim_camera`, `dim_weather`, `dim_calendar` di Gold |
+| Kesan (A) | Bagus, IIM | 10 Des | `gold/features_camera_hourly` + `fact_*` + `agg_*` |
+| Kesan (A), Kayla (B) | IIM (D) | 10 Des | definisi mart final (kolom + grain) |
+| Bagus (C) | IIM (D) | 13 Des | tabel `prediction` + kontrak endpoint |
+| IIM (D) | semua | 15 Des | API + dashboard siap demo, link akses |
+| semua | Kayla (B) | 18 Des | bukti per F untuk `docs/evidence.md` |
 
 Aturan: penyerah wajib menulis satu paragraf di `docs/evidence.md` (apa, di mana,
 cara mengulang). Penerima wajib menjalankan minimal sekali sebelum menandai selesai.
@@ -128,10 +134,10 @@ cara mengulang). Penerima wajib menjalankan minimal sekali sebelum menandai sele
 
 | Orang | Bukti yang harus ia bisa tunjukkan |
 |---|---|
-| A | compose + healthcheck, `kafka-topics --describe`, grafik lag, log restart/replay, checkpoint |
-| B | manifest + checksum, log rerun/backfill, `dq_report`, `catalog.yaml`, `lineage/*.json`, log restore |
-| C | 2 run MLflow berdampingan, artifact + versi dataset, tabel prediction, uji input invalid |
-| D | OpenAPI + 401/403, dashboard walkthrough, contoh log JSON, alert timeline, access matrix |
+| Kesan (A) | compose + healthcheck, `kafka-topics --describe`, grafik lag, log restart/replay, checkpoint |
+| Kayla (B) | manifest + checksum, log rerun/backfill, `dq_report`, `catalog.yaml`, `lineage/*.json`, log restore |
+| Bagus (C) | 2 run MLflow berdampingan, artifact + versi dataset, tabel prediction, uji input invalid |
+| IIM (D) | OpenAPI + 401/403, dashboard walkthrough, contoh log JSON, alert timeline, access matrix |
 
 ---
 

@@ -1,0 +1,258 @@
+{
+  "version": 2,
+  "note": "Aturan berlaku untuk semua kamera. ALLOWED_STOP_ZONE = poligon area yang BOLEH berhenti (jalur antre); berhenti di luarnya jadi indikasi. IGNORE = area yang diabaikan (parkiran/trotoar). Kamera tanpa zona tidak memicu aturan itu. Polygon dinormalisasi 0-1.",
+  "rule_version": 1,
+  "defaults": {
+    "cooldown_s": 5,
+    "min_track_lifetime_s": 1.0,
+    "dedup_window_s": 5
+  },
+  "rules": {
+    "ALLOWED_STOP_ZONE": {
+      "params": {
+        "stop_after_s": 5,
+        "parked_after_s": 120,
+        "exclude_classes": [
+          "person",
+          "bicycle",
+          "bus"
+        ],
+        "window_s": 3.0,
+        "move_eps": 0.01,
+        "grace_s": 1.0,
+        "min_inside_ratio": 0.5,
+        "neighbor_radius": 0.25,
+        "min_moving_neighbors": 2,
+        "flow_ratio": 0.3
+      }
+    },
+    "WRONG_WAY": {
+      "params": {
+        "max_cos": -0.5,
+        "min_displacement_ratio": 0.05,
+        "min_duration_s": 1.5
+      }
+    },
+    "IGNORE": {
+      "params": {}
+    }
+  },
+  "cameras": {
+    "JGJ-157": {
+      "frame": {
+        "width": 1280,
+        "height": 720
+      },
+      "zones": [
+        {
+          "zone_id": "Z-QUEUE",
+          "rule": "ALLOWED_STOP_ZONE",
+          "polygon": [
+            [
+              0.1688,
+              0.0028
+            ],
+            [
+              0.5766,
+              0.6889
+            ],
+            [
+              0.8453,
+              0.4389
+            ],
+            [
+              0.3719,
+              0.0
+            ],
+            [
+              0.1688,
+              0.0014
+            ]
+          ]
+        },
+        {
+          "zone_id": "Z-PINGGIR-KIRI",
+          "rule": "IGNORE",
+          "polygon": [
+            [
+              0.0016,
+              0.0028
+            ],
+            [
+              0.0805,
+              0.0
+            ],
+            [
+              0.1187,
+              0.3722
+            ],
+            [
+              0.1781,
+              0.6806
+            ],
+            [
+              0.2625,
+              0.9903
+            ],
+            [
+              0.0031,
+              0.9958
+            ],
+            [
+              0.0023,
+              0.0042
+            ]
+          ]
+        },
+        {
+          "zone_id": "Z-TOKO",
+          "rule": "IGNORE",
+          "polygon": [
+            [
+              0.3789,
+              0.0056
+            ],
+            [
+              0.5852,
+              0.1681
+            ],
+            [
+              0.7992,
+              0.3972
+            ],
+            [
+              0.9961,
+              0.6139
+            ],
+            [
+              0.9969,
+              0.1083
+            ],
+            [
+              0.9242,
+              0.0319
+            ],
+            [
+              0.8914,
+              0.0042
+            ],
+            [
+              0.3781,
+              0.0056
+            ]
+          ]
+        }
+      ]
+    },
+    "JGJ-172": {
+      "frame": {
+        "width": 1280,
+        "height": 720
+      },
+      "zones": [
+        {
+          "zone_id": "Z-QUEUE",
+          "rule": "ALLOWED_STOP_ZONE",
+          "polygon": [
+            [
+              0.2578,
+              0.5569
+            ],
+            [
+              0.3609,
+              0.7778
+            ],
+            [
+              0.882,
+              0.3375
+            ],
+            [
+              0.8297,
+              0.2861
+            ],
+            [
+              0.2578,
+              0.5556
+            ]
+          ]
+        },
+        {
+          "zone_id": "Z-BAHU",
+          "rule": "IGNORE",
+          "polygon": [
+            [
+              0.7906,
+              0.2139
+            ],
+            [
+              0.7828,
+              0.0986
+            ],
+            [
+              0.4727,
+              0.0667
+            ],
+            [
+              0.2539,
+              0.0847
+            ],
+            [
+              0.0,
+              0.1833
+            ],
+            [
+              0.0039,
+              0.4431
+            ],
+            [
+              0.4188,
+              0.3028
+            ],
+            [
+              0.5703,
+              0.2542
+            ],
+            [
+              0.7891,
+              0.2167
+            ]
+          ]
+        }
+      ]
+    },
+    "JGJ-167": {
+      "frame": {
+        "width": 1280,
+        "height": 720
+      },
+      "zones": [
+        {
+          "zone_id": "Z-QUEUE",
+          "rule": "ALLOWED_STOP_ZONE",
+          "polygon": [
+            [
+              0.2898,
+              0.6806
+            ],
+            [
+              0.5375,
+              0.9569
+            ],
+            [
+              0.9344,
+              0.1764
+            ],
+            [
+              0.8609,
+              0.0903
+            ],
+            [
+              0.2883,
+              0.6792
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

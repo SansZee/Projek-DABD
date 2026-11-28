@@ -201,12 +201,14 @@ done
 
 ### Minggu ini (9–15 November) — sebelum P2
 
-1. **Rekam siang** — **selesai 9 November 2026, 08:21–08:23 WIB**: 90 detik × 3 kamera, start serentak, tabel siang vs malam ada di §4.5.
+1. **Rekam siang** — **selesai 9 November 2026, 08:21–08:23 WIB**: 90 detik × 3 kamera, start serentak, tabel siang vs malam ada di §4.5. **Ulangi untuk set aktif 157/172/167** (90 dtk siang + 60 dtk malam), lalu perbarui tabelnya.
 2. **Gambar zona** di frame 1280×720 untuk tiga kamera: polygon area larangan berhenti, garis stop zebra, dan vektor arah yang diizinkan. Simpan sebagai `rules.config` (JSON) dan tampilkan overlay zona di klip bukti.
 3. **Implementasi rules engine** yang membaca `detections.jsonl` dan mengeluarkan event pelanggaran:
    - `WRONG_WAY` — kosinus vektor gerak track vs `allowed_vector` < `max_cos`.
-   - `NO_STOP_ZONE` — track berada di polygon > `stop_after_s`.
-   - `ZEBRA_STOP` — kendaraan melewati garis stop saat zona zebra terisi.
+   - `ALLOWED_STOP_ZONE` — poligon area yang **boleh** berhenti (jalur antre). Track
+     yang diam di luar poligon lebih dari `stop_after_s` jadi indikasi. Desain awal
+     (menandai area terlarang) dibalik 22 November karena antrean sah lebih mudah
+     dijelaskan sebagai area yang diizinkan.
 4. **Uji aturan** pada klip malam + siang, lalu sampling manual 20 kejadian untuk mengukur precision. Target awal: ≥ 70% event benar, false positive dicatat.
 5. **Ulangi sesi malam** dengan start serentak bila angka fps malam mau dipakai sebagai pembanding beban (opsional; sesi siang sudah serentak).
 
@@ -250,7 +252,42 @@ done
 kecil di repo (mis. klik 4 titik langsung di frame). Jam rekam siang sudah terjawab:
 dipakai 08:21–08:23 dan hasilnya ada di §4.5.
 
+## 9. Perubahan set kamera (15 November 2026)
+
+Setelah uji `edge/collect_frames.py`, tiga kamera aktif diganti: **JGJ-157 dan JGJ-159
+keluar, JGJ-167 dan JGJ-161 masuk**; JGJ-163 tetap. Alasannya arus di kamera baru lebih
+ramai sehingga dataset dan aturan punya lebih banyak contoh bergerak.
+
+| Kamera | Lokasi | Waktu di frame | Terdeteksi |
+|---|---|---|---|
+| JGJ-163 | Simpang Pingit 1 | 15:48:21 | 3 mobil, 3/3 bergerak |
+| JGJ-167 | Simpang Gambiran 2 | 15:51:21 | 2 mobil punya speed estimate, 1 bergerak |
+| JGJ-161 | Simpang Kiai Mojo 2 (Timur) | 15:51:22 | 3 mobil + 1 motor, 3/4 bergerak |
+
+Aturan sementara: 163 `NO_STOP_ZONE`, 167 `ZEBRA_STOP`, 161 `WRONG_WAY`. Angka di §4.3–4.5
+tetap valid sebagai riwayat set lama; klip dan metrik 157/159 menjadi arsip. Rekaman
+90 detik siang + 60 detik malam untuk set baru menyusul, lalu tabel §4.5 diperbarui.
+
+## 10. Set kamera 16 November 2026
+
+Set aktif diganti lagi: **JGJ-157, JGJ-172, JGJ-167**. JGJ-163 dan JGJ-161 keluar;
+JGJ-159 tetap arsip. Area/zona final akan digambar menyusul.
+
+| ID | Lokasi | Slug | Aturan |
+|---|---|---|---|
+| JGJ-157 | Simpang Jogokariyan V. Selatan | `ATCS_jogokaryan` | semua (global) |
+| JGJ-172 | Simpang Pasar Gading 1 (Timur) | `ATCS_Lampu_Merah_PasarGading1` | semua (global) |
+| JGJ-167 | Simpang Gambiran 2 - Jl. Veteran | `ATCS_Lampu_Merah_Gambiran2` | semua (global) |
+
+Sejak 22 November aturan tidak lagi dipetakan per kamera: `rules.json` versi 2 memuat
+katalog `rules` global (`ALLOWED_STOP_ZONE`, `WRONG_WAY`) dan `cameras[].zones` hanya berisi
+geometri. Kamera tanpa zona untuk suatu aturan tidak memicunya.
+
+Angka di §4.3–4.5 tetap berlaku sebagai riwayat set lama. Klip 157 dipakai lagi, klip
+163/159 menjadi arsip, dan rekaman 172 menyusul.
+
 ---
 
-*Semua angka di laporan ini berasal dari `runs/evidence/` pada 8–9 November 2026.
-Klip dan gambar hanya untuk laporan kelas; sumber: CCTV ATCS Kota Yogyakarta.*
+*Semua angka di laporan ini berasal dari `runs/evidence/` pada 8–9 November 2026;
+set kamera diperbarui 16 November 2026. Klip dan gambar hanya untuk laporan kelas;
+sumber: CCTV ATCS Kota Yogyakarta.*

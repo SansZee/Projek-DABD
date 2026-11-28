@@ -1,8 +1,10 @@
 # Kamera CCTV ATCS Kota Yogyakarta yang dipakai untuk bukti progres.
 # Sumber: https://cctv.jogjakota.go.id/home/getdata (header X-Requested-With: XMLHttpRequest)
-# Kolom: id <TAB> nama <TAB> slug stream Wowza <TAB> aturan yang diuji
+# Kolom: id <TAB> nama <TAB> slug stream Wowza <TAB> aturan yang berlaku
+# Aturan berlaku global untuk semua kamera (rules.json v2); geometri zona per kamera.
 # Semua kamera statis (bukan PTZ) agar poligon zona tetap valid.
-# Dipilih dari uji frame malam 8 Nov 2026: arus terlihat + penanda jalan jelas.
-JGJ-163	Simpang Pingit 1 - Jl. Tentara Pelajar	ATCS_Lampu_Merah_Pingit1	NO_STOP_ZONE
-JGJ-157	Simpang Jogokariyan V. Selatan	ATCS_jogokaryan	ZEBRA_STOP
-JGJ-159	Simpang APPI - Jl. Mentri Supeno	ATCS_Lampu_Merah_JlMentriSupeno	WRONG_WAY
+# Set aktif sejak 16 Nov 2026: 157/172/167. Area/aturan final digambar menyusul.
+# 163/159/161 tidak dipakai lagi; klip + metrik lama tetap disimpan sebagai arsip.
+JGJ-157	Simpang Jogokariyan V. Selatan	ATCS_jogokaryan	ALLOWED_STOP_ZONE,WRONG_WAY
+JGJ-172	Simpang Pasar Gading 1 (Timur)	ATCS_Lampu_Merah_PasarGading1	ALLOWED_STOP_ZONE,WRONG_WAY
+JGJ-167	Simpang Gambiran 2 - Jl. Veteran	ATCS_Lampu_Merah_Gambiran2	ALLOWED_STOP_ZONE,WRONG_WAY

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Tolak commit yang membawa file lebih besar dari MAX_MB (default 5).
+# Aktifkan sekali: git config core.hooksPath .githooks
+# Sementara lebih longgar: MAX_MB=20 git commit ...
+set -euo pipefail
+
+max_mb="${MAX_MB:-5}"
+limit=$((max_mb * 1024 * 1024))
+failed=0
+
+while IFS= read -r -d '' file; do
+  [ -f "$file" ] || continue
+  size=$(stat -c%s -- "$file")
+  if [ "$size" -gt "$limit" ]; then
+    printf 'tolak: %s (%d.%d MB > %d MB)\n' "$file" \
+      "$((size / 1048576))" "$((size % 1048576 * 10 / 1048576))" "$max_mb" >&2
+    failed=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=AM -z)
+
+if [ "$failed" -ne 0 ]; then
+  echo "commit dibatalkan: file terlalu besar. Kosongkan dari staging atau pakai MAX_MB." >&2
+  exit 1
+fi

@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Bobot model: unduh ulang, jangan di-commit
+*.pt
+
+# Output runtime (detections, avro, statistik)
+runs/
+out/
+dataset/
+*.avro
+
+# Media besar: klip bukti disimpan lokal, tidak masuk git
+clips/
+*.mp4
+*.mkv
+*.avi
+*.gif
+
+# Arsip git bundle
+*.bundle
+
+# OS/editor
+.DS_Store

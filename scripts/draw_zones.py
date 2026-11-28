@@ -2,29 +2,29 @@
 """Gambar satu poligon zona di atas frame kamera, simpan ke rules.json (versi 2).
 
 Untuk `ALLOWED_STOP_ZONE`, yang digambar adalah area **boleh berhenti** (jalur antre);
-berhenti di luar area itu yang jadi indikasi pelanggaran.
-`WRONG_WAY` memakai area + panah arah arus yang benar.
+berhenti di luar area itu yang jadi indikasi pelanggaran. `IGNORE` menutup area yang
+tidak pernah dinilai (parkiran, trotoar, bahu jalan).
 
 Aturan (`rules`) berlaku global untuk semua kamera; yang per kamera hanya geometri
 zona. Kamera tanpa zona untuk suatu aturan tidak akan memicunya.
 
+Alat ini juga bisa menggambar `WRONG_WAY` (poligon + panah arah), tetapi evaluator
+`edge/rules.py` belum mengimplementasikannya; yang aktif hanya `ALLOWED_STOP_ZONE`
+dan `IGNORE`.
+
 Klik kiri menambah titik, `u` membatalkan titik terakhir, Enter/klik kanan menutup
 poligon, `r` mengulang, `q`/Esc membatalkan. Koordinat disimpan ternormalisasi 0-1.
 
-Untuk `WRONG_WAY`, setelah poligon ditutup jendela tidak hilang: klik **ekor** lalu
-**kepala** panah, dan arah arus yang benar tersimpan sebagai `allowed_vector`.
-
 Contoh:
-    # zona zebra JGJ-157 dari klip lokal, ambil frame detik ke-10
-    uv run python scripts/draw_zones.py --camera JGJ-157 --rule NO_STOP_ZONE \\
-        --zone-id Z-ZEBRA --source clips/JGJ-157-day-raw.mp4 --at 10
+    # zona antre JGJ-157 dari klip lokal, ambil frame detik ke-10
+    uv run python scripts/draw_zones.py --camera JGJ-157 --rule ALLOWED_STOP_ZONE \\
+        --zone-id Z-QUEUE --source clips/JGJ-157-day-raw.mp4 --at 10
+
+    # area parkir toko yang diabaikan
+    uv run python scripts/draw_zones.py --camera JGJ-157 --rule IGNORE --zone-id Z-TOKO
 
     # frame langsung dari stream CCTV (butuh jaringan, ±5-10 dtk)
-    uv run python scripts/draw_zones.py --camera JGJ-167 --rule NO_STOP_ZONE --zone-id Z-BOX
-
-    # arah arus JGJ-172: satu zona per lengan, arah digambar sebagai panah
-    uv run python scripts/draw_zones.py --camera JGJ-172 --rule WRONG_WAY \\
-        --zone-id Z-ARUS-1 --source clips/JGJ-172-draw.mp4 --at 5
+    uv run python scripts/draw_zones.py --camera JGJ-167 --rule ALLOWED_STOP_ZONE --zone-id Z-QUEUE
 
     # periksa rules.json yang diedit manual
     uv run python scripts/draw_zones.py --check rules.json
@@ -93,7 +93,7 @@ BASE_DOC = {
 
 
 def camera_url(camera_id: str) -> str:
-    # Sama seperti collect_frames.camera_url, sengaja tidak diimpor agar tidak memuat torch.
+    # Dibaca langsung dari TSV agar tidak perlu memuat torch.
     tsv = ROOT / "scripts" / "cctv_cameras.tsv"
     for line in tsv.read_text().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):

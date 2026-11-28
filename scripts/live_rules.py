@@ -31,7 +31,7 @@ import cv2
 
 ROOT = Path(__file__).resolve().parent.parent
 CLASSES = {"person": 0, "bicycle": 1, "car": 2, "motorcycle": 3, "bus": 5, "truck": 7}
-COLORS = {"ALLOWED_STOP_ZONE": (0, 255, 0), "NO_STOP_ZONE": (0, 0, 255), "IGNORE": (0, 140, 255)}
+COLORS = {"ALLOWED_STOP_ZONE": (0, 255, 0), "IGNORE": (0, 140, 255)}
 
 
 def camera_url(camera_id: str) -> str:
@@ -63,7 +63,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--camera", default="JGJ-157", help="ID kamera (dipakai juga di event)")
     ap.add_argument("--source", help="override: file/RTSP/HLS; default stream kamera")
-    ap.add_argument("--model", default="yolo11n.pt")
+    ap.add_argument("--model", default="yolo11l.pt")
     ap.add_argument("--rules", default="rules.json")
     ap.add_argument("--stride", type=int, default=3, help="proses tiap N frame")
     ap.add_argument("--imgsz", type=int, default=640)

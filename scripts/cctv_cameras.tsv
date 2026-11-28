@@ -5,6 +5,6 @@
 # Semua kamera statis (bukan PTZ) agar poligon zona tetap valid.
 # Set aktif sejak 16 Nov 2026: 157/172/167. Area/aturan final digambar menyusul.
 # 163/159/161 tidak dipakai lagi; klip + metrik lama tetap disimpan sebagai arsip.
-JGJ-157	Simpang Jogokariyan V. Selatan	ATCS_jogokaryan	ALLOWED_STOP_ZONE,WRONG_WAY
-JGJ-172	Simpang Pasar Gading 1 (Timur)	ATCS_Lampu_Merah_PasarGading1	ALLOWED_STOP_ZONE,WRONG_WAY
-JGJ-167	Simpang Gambiran 2 - Jl. Veteran	ATCS_Lampu_Merah_Gambiran2	ALLOWED_STOP_ZONE,WRONG_WAY
+JGJ-157	Simpang Jogokariyan V. Selatan	ATCS_jogokaryan	ALLOWED_STOP_ZONE
+JGJ-172	Simpang Pasar Gading 1 (Timur)	ATCS_Lampu_Merah_PasarGading1	ALLOWED_STOP_ZONE
+JGJ-167	Simpang Gambiran 2 - Jl. Veteran	ATCS_Lampu_Merah_Gambiran2	ALLOWED_STOP_ZONE

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluasi aturan pelanggaran dari JSONL `detections.frames` — fokus ALLOWED_STOP_ZONE.
+"""Evaluasi aturan pelanggaran dari JSONL deteksi per frame — fokus ALLOWED_STOP_ZONE.
 
 Yang digambar adalah area **boleh berhenti** (jalur antre). Kendaraan jadi indikasi
 kalau tiga syarat terpenuhi bersamaan:
@@ -352,7 +352,7 @@ def self_test() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rules", default="rules.json")
-    ap.add_argument("--input", help="JSONL detections.frames")
+    ap.add_argument("--input", help="JSONL deteksi per frame")
     ap.add_argument("--out", default="-", help="JSONL event pelanggaran (- = stdout)")
     ap.add_argument("--spf", type=float, help="detik sumber per frame diproses (klip: stride/fps)")
     ap.add_argument("--self-test", action="store_true")

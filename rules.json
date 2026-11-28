@@ -26,13 +26,6 @@
         "flow_ratio": 0.3
       }
     },
-    "WRONG_WAY": {
-      "params": {
-        "max_cos": -0.5,
-        "min_displacement_ratio": 0.05,
-        "min_duration_s": 1.5
-      }
-    },
     "IGNORE": {
       "params": {}
     }

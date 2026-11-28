@@ -1,7 +1,7 @@
 [project]
 name = "traffic-violation-mesh"
 version = "0.1.0"
-description = "Edge spike: video/RTSP -> YOLO + ByteTrack -> detections.frames"
+description = "Edge CCTV: deteksi + aturan pelanggaran lalu lintas"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [

@@ -121,8 +121,9 @@ uv run python scripts/draw_zones.py --check rules.json   # validasi
 uv run python scripts/draw_zones.py --self-test          # tanpa jendela
 ```
 
-Mode poligon: klik kiri menambah titik, `u` membatalkan, Enter/klik kanan menutup
-poligon. Mode `--rect`: klik dua sudut berlawanan, langsung tersimpan.
+Default adalah **poligon bebas**: klik tiap sudut, `u` membatalkan sudut terakhir,
+Enter/klik kanan menutup (minimal 3 titik). `--rect` hanya pintasan kalau memang
+mau kotak dua sudut.
 `q`/Esc membatalkan. Koordinat disimpan ternormalisasi 0–1.
 
 ## Evaluasi offline

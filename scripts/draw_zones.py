@@ -248,7 +248,15 @@ def validate_doc(doc: dict) -> list[str]:
     return errors
 
 
-def annotate(frame, points, hint: str, arrow=(), phase: str = "polygon", rect: bool = False):
+def annotate(
+    frame,
+    points,
+    hint: str,
+    arrow=(),
+    phase: str = "polygon",
+    rect: bool = False,
+    cursor=None,
+):
     img = frame.copy()
     if rect and len(points) == 2:
         x1, y1 = (int(v) for v in points[0])
@@ -270,8 +278,29 @@ def annotate(frame, points, hint: str, arrow=(), phase: str = "polygon", rect: b
                 (0, 255, 255),
                 2,
             )
-    for p in points:
+        if phase == "polygon" and points and cursor is not None:
+            # garis bantu dari sudut terakhir ke kursor
+            cv2.line(img, points[-1], cursor, (0, 255, 255), 1)
+    for i, p in enumerate(points):
         cv2.circle(img, p, 5, (0, 255, 255), -1)
+        cv2.putText(
+            img,
+            str(i + 1),
+            (p[0] + 7, max(14, p[1] - 7)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (0, 0, 0),
+            2,
+        )
+        cv2.putText(
+            img,
+            str(i + 1),
+            (p[0] + 7, max(14, p[1] - 7)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (255, 255, 255),
+            1,
+        )
     if len(arrow) == 2:
         cv2.arrowedLine(img, arrow[0], arrow[1], (0, 140, 255), 4, tipLength=0.06)
     elif len(arrow) == 1:
@@ -285,12 +314,23 @@ def draw_interactive(frame, zone_id: str, rule: str, need_arrow: bool, rect: boo
     """Fase 1 geometri (poligon, atau kotak 2 klik), fase 2 panah (khusus WRONG_WAY)."""
     points: list[tuple[int, int]] = []
     arrow: list[tuple[int, int]] = []
+    cursor: list = [None]
     state = {"close": False, "cancel": False, "phase": "polygon"}
-    mode = "2 sudut kotak" if rect else "titik poligon"
+    mode = "2 sudut kotak" if rect else "tipe poligon"
     window = f"zona {zone_id} ({rule}) - klik kiri: {mode} | Enter: tutup | u: undo | r: reset | q: batal"
 
+    if rect:
+        print("mode kotak: klik 2 sudut berlawanan, langsung tersimpan.")
+    else:
+        print(
+            "mode poligon: klik tiap sudut (minimal 3), Enter atau klik kanan untuk menutup; "
+            "u undo, r reset, q batal."
+        )
+
     def on_mouse(event, x, y, _flags, _param):
-        if event == cv2.EVENT_LBUTTONDOWN:
+        if event == cv2.EVENT_MOUSEMOVE:
+            cursor[0] = (x, y)
+        elif event == cv2.EVENT_LBUTTONDOWN:
             if state["phase"] == "polygon":
                 points.append((x, y))
                 if rect and len(points) == 2:
@@ -316,11 +356,14 @@ def draw_interactive(frame, zone_id: str, rule: str, need_arrow: bool, rect: boo
                 hint = (
                     f"{len(points)} sudut - klik 2 sudut kotak, u undo, q batal"
                     if rect
-                    else f"{len(points)} titik - Enter untuk tutup, minimal 3"
+                    else f"{len(points)} titik - klik sudut berikutnya | Enter/klik kanan tutup | u undo"
                 )
             else:
                 hint = "klik EKOR lalu KEPALA panah = arah arus yang benar (u ulang, q batal)"
-            cv2.imshow(window, annotate(frame, points, hint, arrow, state["phase"], rect))
+            cv2.imshow(
+                window,
+                annotate(frame, points, hint, arrow, state["phase"], rect, cursor[0]),
+            )
             key = cv2.waitKey(20) & 0xFF
 
             if state["phase"] == "polygon":
@@ -535,7 +578,7 @@ def main() -> int:
     ap.add_argument(
         "--rect",
         action="store_true",
-        help="gambar kotak sejajar sumbu: 2 sudut berlawanan (klik atau --points), bukan poligon bebas",
+        help="opsional: gambar kotak 2 sudut; tanpa ini mode poligon bebas (klik tiap sudut)",
     )
     ap.add_argument("--out", default="rules.json", help="file rules tujuan (digabung, bukan ditimpa)")
     ap.add_argument("--check", metavar="FILE", help="validasi file rules lalu keluar")

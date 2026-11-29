@@ -49,6 +49,8 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BROWSER: "on"
+      MINIO_CONSOLE_PORT_NUMBER: "9001"
     volumes:
       - minio-data:/bitnami/minio/data
     networks:
@@ -120,10 +122,81 @@ services:
           cpus: "2.0"
           memory: 4096M
 
+  prefect-server:
+    image: prefecthq/prefect:3.9.5-python3.12
+    container_name: traffic-prefect-server
+    restart: unless-stopped
+    command: prefect server start --host 0.0.0.0
+    ports:
+      - "127.0.0.1:4200:4200"
+    environment:
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      PREFECT_SERVER_UI_API_URL: http://127.0.0.1:4200/api
+      PREFECT_HOME: /data
+    volumes:
+      - prefect-data:/data
+    networks:
+      - traffic-net
+    # Named volume dibuat milik root; jalankan sebagai root untuk dev lokal.
+    user: "0:0"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 1024M
+
+  prefect-worker:
+    build:
+      context: .
+      dockerfile: platform/prefect/Dockerfile
+    image: traffic-prefect-worker:local
+    container_name: traffic-prefect-worker
+    restart: unless-stopped
+    command: prefect worker start --pool default --type process --create-pool-if-not-found --install-policy if-not-present
+    depends_on:
+      prefect-server:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      PREFECT_API_URL: http://prefect-server:4200/api
+      PREFECT_HOME: /data
+      PYTHONPATH: /opt/app/platform/src
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: traffic
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      AWS_ENDPOINT_URL: http://minio:9000
+      AWS_ALLOW_HTTP: "true"
+      AWS_REGION: us-east-1
+      AWS_S3_ALLOW_UNSAFE_RENAME: "true"
+    volumes:
+      - ./:/opt/app
+      - prefect-worker-data:/data
+    working_dir: /opt/app/platform
+    user: "0:0"
+    networks:
+      - traffic-net
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1536M
+
 volumes:
   kafka-data:
   minio-data:
   pg-data:
+  prefect-data:
+  prefect-worker-data:
 
 networks:
   traffic-net:

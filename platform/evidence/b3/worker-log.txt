@@ -1,0 +1,74 @@
+﻿traffic-prefect-worker  | Worker 'ProcessWorker 76d969f6-bacc-400f-9fca-cf7b269932d8' started!
+traffic-prefect-worker  | 17:16:42.436 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker 76d969f6-bacc-400f-9fca-cf7b269932d8' submitting flow run '9ca2b282-fa92-4ac4-a697-745e05b5f568'
+traffic-prefect-worker  | 17:16:42.785 | INFO    | prefect.flow_runs.worker - Flow run 'vague-beetle' submitted to infrastructure
+traffic-prefect-worker  | 17:16:44.950 | INFO    | Flow run 'vague-beetle' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:16:44.958 | INFO    | Flow run 'vague-beetle' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:16:44.984 | INFO    | Flow run 'vague-beetle' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:16:45.013 | INFO    | Flow run 'vague-beetle' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:16:48.345 | INFO    | Flow run 'vague-beetle' - Beginning flow run 'vague-beetle' for flow 'hello-traffic'
+traffic-prefect-worker  | 17:16:48.355 | INFO    | Flow run 'vague-beetle' - View at http://prefect-server:4200/runs/flow-run/9ca2b282-fa92-4ac4-a697-745e05b5f568
+traffic-prefect-worker  | 17:16:48.412 | INFO    | Task run 'flaky_step-3b8' - percobaan ke-1
+traffic-prefect-worker  | 17:16:48.414 | INFO    | Task run 'flaky_step-3b8' - Task run failed with exception: RuntimeError('gagal disengaja pada percobaan 1') - Retry 1/2 will start 3 second(s) from now
+traffic-prefect-worker  | 17:16:51.421 | INFO    | Task run 'flaky_step-3b8' - percobaan ke-2
+traffic-prefect-worker  | 17:16:51.428 | INFO    | Task run 'flaky_step-3b8' - Task run failed with exception: RuntimeError('gagal disengaja pada percobaan 2') - Retry 2/2 will start 3 second(s) from now
+traffic-prefect-worker  | 17:16:54.427 | INFO    | Task run 'flaky_step-3b8' - percobaan ke-3
+traffic-prefect-worker  | 17:16:54.439 | INFO    | Task run 'flaky_step-3b8' - Finished in state Completed()
+traffic-prefect-worker  | 17:16:54.440 | INFO    | Flow run 'vague-beetle' - halo kayla, sukses pada percobaan ke-3
+traffic-prefect-worker  | 17:16:54.948 | INFO    | Flow run 'vague-beetle' - Finished in state Completed()
+traffic-prefect-worker  | 17:28:37.057 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker 76d969f6-bacc-400f-9fca-cf7b269932d8' submitting flow run '7150b44d-0a90-40a8-a609-2019cba6fb3d'
+traffic-prefect-worker  | 17:28:37.625 | INFO    | prefect.flow_runs.worker - Flow run 'charcoal-sturgeon' submitted to infrastructure
+traffic-prefect-worker  | 17:28:39.692 | INFO    | Flow run 'charcoal-sturgeon' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:28:39.700 | INFO    | Flow run 'charcoal-sturgeon' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:28:39.721 | INFO    | Flow run 'charcoal-sturgeon' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:28:39.759 | INFO    | Flow run 'charcoal-sturgeon' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:28:43.280 | INFO    | Flow run 'charcoal-sturgeon' - Beginning flow run 'charcoal-sturgeon' for flow 'ingest-batch'
+traffic-prefect-worker  | 17:28:43.293 | INFO    | Flow run 'charcoal-sturgeon' - View at http://prefect-server:4200/runs/flow-run/7150b44d-0a90-40a8-a609-2019cba6fb3d
+traffic-prefect-worker  | 17:28:43.295 | INFO    | Flow run 'charcoal-sturgeon' - ingest 3 sumber batch, run_id=7150b44d-0a90-40a8-a609-2019cba6fb3d
+traffic-prefect-worker  | 17:28:45.448 | INFO    | Task run 'ingest_registry-812' - registry  ingested         rows= 151 batch=cbf47db2b43a
+traffic-prefect-worker  | 17:28:45.451 | INFO    | Task run 'ingest_registry-812' - Finished in state Completed()
+traffic-prefect-worker  | 17:28:45.808 | INFO    | Task run 'ingest_weather-bbe' - weather   ingested         rows=  18 adm4=34.71.12.1003 batch=40d1f9c05ac2
+traffic-prefect-worker  | 17:28:46.034 | INFO    | Task run 'ingest_weather-bbe' - weather   ingested         rows=  18 adm4=34.71.13.1005 batch=9220f4709486
+traffic-prefect-worker  | 17:28:46.270 | INFO    | Task run 'ingest_weather-bbe' - weather   ingested         rows=  18 adm4=34.71.08.1003 batch=a1ccf691cb09
+traffic-prefect-worker  | 17:28:46.275 | INFO    | Task run 'ingest_weather-bbe' - Finished in state Completed()
+traffic-prefect-worker  | 17:28:46.491 | INFO    | Task run 'ingest_calendar-cd9' - calendar  ingested         rows=  56 batch=17e08182a07c
+traffic-prefect-worker  | 17:28:46.495 | INFO    | Task run 'ingest_calendar-cd9' - Finished in state Completed()
+traffic-prefect-worker  | 17:28:46.497 | INFO    | Flow run 'charcoal-sturgeon' - selesai: ingested, ingested, ingested, ingested, ingested
+traffic-prefect-worker  | 17:28:46.548 | INFO    | Flow run 'charcoal-sturgeon' - Finished in state Completed()
+traffic-prefect-worker  | 17:31:32.396 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker 76d969f6-bacc-400f-9fca-cf7b269932d8' submitting flow run '616bca47-cfe8-411d-a9ff-d8c3ec6a8473'
+traffic-prefect-worker  | 17:31:32.662 | INFO    | prefect.flow_runs.worker - Flow run 'athletic-jaguarundi' submitted to infrastructure
+traffic-prefect-worker  | 17:31:34.303 | INFO    | Flow run 'athletic-jaguarundi' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:31:34.310 | INFO    | Flow run 'athletic-jaguarundi' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:31:34.327 | INFO    | Flow run 'athletic-jaguarundi' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:31:34.358 | INFO    | Flow run 'athletic-jaguarundi' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:31:38.693 | INFO    | Flow run 'athletic-jaguarundi' - Beginning flow run 'athletic-jaguarundi' for flow 'ingest-batch'
+traffic-prefect-worker  | 17:31:38.706 | INFO    | Flow run 'athletic-jaguarundi' - View at http://prefect-server:4200/runs/flow-run/616bca47-cfe8-411d-a9ff-d8c3ec6a8473
+traffic-prefect-worker  | 17:31:38.708 | INFO    | Flow run 'athletic-jaguarundi' - ingest 3 sumber batch, run_id=616bca47-cfe8-411d-a9ff-d8c3ec6a8473
+traffic-prefect-worker  | 17:31:39.357 | INFO    | Task run 'ingest_registry-bcb' - registry  ingested         rows= 151 batch=cbf47db2b43a
+traffic-prefect-worker  | 17:31:39.360 | INFO    | Task run 'ingest_registry-bcb' - Finished in state Completed()
+traffic-prefect-worker  | 17:31:39.597 | INFO    | Task run 'ingest_weather-47e' - weather   ingested         rows=  18 adm4=34.71.12.1003 batch=40d1f9c05ac2
+traffic-prefect-worker  | 17:31:39.825 | INFO    | Task run 'ingest_weather-47e' - weather   ingested         rows=  18 adm4=34.71.13.1005 batch=9220f4709486
+traffic-prefect-worker  | 17:31:40.047 | INFO    | Task run 'ingest_weather-47e' - weather   ingested         rows=  18 adm4=34.71.08.1003 batch=a1ccf691cb09
+traffic-prefect-worker  | 17:31:40.051 | INFO    | Task run 'ingest_weather-47e' - Finished in state Completed()
+traffic-prefect-worker  | 17:31:40.284 | INFO    | Task run 'ingest_calendar-572' - calendar  ingested         rows=  56 batch=17e08182a07c
+traffic-prefect-worker  | 17:31:40.288 | INFO    | Task run 'ingest_calendar-572' - Finished in state Completed()
+traffic-prefect-worker  | 17:31:40.289 | INFO    | Flow run 'athletic-jaguarundi' - selesai: ingested, ingested, ingested, ingested, ingested
+traffic-prefect-worker  | 17:31:40.331 | INFO    | Flow run 'athletic-jaguarundi' - Finished in state Completed()
+traffic-prefect-worker  | 17:33:30.910 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker 76d969f6-bacc-400f-9fca-cf7b269932d8' submitting flow run '1be36a00-3c2f-4499-b7e8-ad5df28cf7b7'
+traffic-prefect-worker  | 17:33:31.173 | INFO    | prefect.flow_runs.worker - Flow run 'amusing-fulmar' submitted to infrastructure
+traffic-prefect-worker  | 17:33:32.765 | INFO    | Flow run 'amusing-fulmar' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:33:32.773 | INFO    | Flow run 'amusing-fulmar' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:33:32.790 | INFO    | Flow run 'amusing-fulmar' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:33:32.817 | INFO    | Flow run 'amusing-fulmar' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:33:35.702 | INFO    | Flow run 'amusing-fulmar' - Beginning flow run 'amusing-fulmar' for flow 'ingest-batch'
+traffic-prefect-worker  | 17:33:35.715 | INFO    | Flow run 'amusing-fulmar' - View at http://prefect-server:4200/runs/flow-run/1be36a00-3c2f-4499-b7e8-ad5df28cf7b7
+traffic-prefect-worker  | 17:33:35.716 | INFO    | Flow run 'amusing-fulmar' - ingest 3 sumber batch, run_id=1be36a00-3c2f-4499-b7e8-ad5df28cf7b7
+traffic-prefect-worker  | 17:33:36.479 | INFO    | Task run 'ingest_registry-20a' - registry  skipped_existing rows= 151 batch=cbf47db2b43a
+traffic-prefect-worker  | 17:33:36.483 | INFO    | Task run 'ingest_registry-20a' - Finished in state Completed()
+traffic-prefect-worker  | 17:33:36.676 | INFO    | Task run 'ingest_weather-83c' - weather   skipped_existing rows=  18 adm4=34.71.12.1003 batch=40d1f9c05ac2
+traffic-prefect-worker  | 17:33:36.851 | INFO    | Task run 'ingest_weather-83c' - weather   skipped_existing rows=  18 adm4=34.71.13.1005 batch=9220f4709486
+traffic-prefect-worker  | 17:33:37.043 | INFO    | Task run 'ingest_weather-83c' - weather   skipped_existing rows=  18 adm4=34.71.08.1003 batch=a1ccf691cb09
+traffic-prefect-worker  | 17:33:37.046 | INFO    | Task run 'ingest_weather-83c' - Finished in state Completed()
+traffic-prefect-worker  | 17:33:37.489 | INFO    | Task run 'ingest_calendar-166' - calendar  skipped_existing rows=  56 batch=17e08182a07c
+traffic-prefect-worker  | 17:33:37.492 | INFO    | Task run 'ingest_calendar-166' - Finished in state Completed()
+traffic-prefect-worker  | 17:33:37.493 | INFO    | Flow run 'amusing-fulmar' - selesai: skipped_existing, skipped_existing, skipped_existing, skipped_existing, skipped_existing
+traffic-prefect-worker  | 17:33:37.533 | INFO    | Flow run 'amusing-fulmar' - Finished in state Completed()

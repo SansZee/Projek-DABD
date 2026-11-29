@@ -1,0 +1,117 @@
+﻿[
+  {
+    "source": "calendar",
+    "partition": "",
+    "endpoint": "https://raw.githubusercontent.com/guangrei/APIHariLibur_V2/main/calendar.json",
+    "batch_date": "2026-11-30",
+    "batch_id": "17e08182a07cfff9ff5a9e7b91f5884ab1fbe73441e9dd2313d5a29d27e72537",
+    "checksum": "8f0689d6f140aeda9a67fcb8a2076160ed1111e66e34ab53e851f1c1ed2b3ec8",
+    "row_count": 56,
+    "content_type": "text/plain; charset=utf-8",
+    "payload_key": "bronze/batch/calendar/dt=2026-11-30/17e08182a07cfff9ff5a9e7b91f5884ab1fbe73441e9dd2313d5a29d27e72537.json",
+    "manifest_key": "bronze/batch/calendar/dt=2026-11-30/17e08182a07cfff9ff5a9e7b91f5884ab1fbe73441e9dd2313d5a29d27e72537.manifest.json",
+    "ingest_time": "2026-11-29T17:31:40.263417+00:00",
+    "run_id": "616bca47-cfe8-411d-a9ff-d8c3ec6a8473",
+    "extra": {
+      "entries_2026": 28
+    },
+    "status": "ingested"
+  },
+  {
+    "source": "registry",
+    "partition": "",
+    "endpoint": "https://cctv.jogjakota.go.id/home/getdata",
+    "batch_date": "2026-11-30",
+    "batch_id": "cbf47db2b43aeefd48725fda61e900b2971e54d3769447f6d65e4689f426a333",
+    "checksum": "c5cf2b905f96cda61bb9da78aa22979060279c0580cfee717acbc8a6aa969ff9",
+    "row_count": 151,
+    "content_type": "text/html; charset=UTF-8",
+    "payload_key": "bronze/batch/registry/dt=2026-11-30/cbf47db2b43aeefd48725fda61e900b2971e54d3769447f6d65e4689f426a333.json",
+    "manifest_key": "bronze/batch/registry/dt=2026-11-30/cbf47db2b43aeefd48725fda61e900b2971e54d3769447f6d65e4689f426a333.manifest.json",
+    "ingest_time": "2026-11-29T17:31:39.331954+00:00",
+    "run_id": "616bca47-cfe8-411d-a9ff-d8c3ec6a8473",
+    "extra": {
+      "ptz": 35,
+      "non_ptz": 116
+    },
+    "status": "ingested"
+  },
+  {
+    "source": "weather",
+    "partition": "adm4=34.71.08.1003",
+    "endpoint": "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=34.71.08.1003",
+    "batch_date": "2026-11-30",
+    "batch_id": "a1ccf691cb090e1d31220216d9abc0e35ea63f99d273a7705bfb19a7977e8473",
+    "checksum": "2a3dbc11108bed5b590f15404b0698137867ac97193533301d7cf967b049ddba",
+    "row_count": 18,
+    "content_type": "application/json",
+    "payload_key": "bronze/batch/weather/adm4=34.71.08.1003/dt=2026-11-30/a1ccf691cb090e1d31220216d9abc0e35ea63f99d273a7705bfb19a7977e8473.json",
+    "manifest_key": "bronze/batch/weather/adm4=34.71.08.1003/dt=2026-11-30/a1ccf691cb090e1d31220216d9abc0e35ea63f99d273a7705bfb19a7977e8473.manifest.json",
+    "ingest_time": "2026-11-29T17:31:40.026242+00:00",
+    "run_id": "616bca47-cfe8-411d-a9ff-d8c3ec6a8473",
+    "extra": {
+      "adm4": "34.71.08.1003",
+      "desa": "Mantrijeron",
+      "kecamatan": "Mantrijeron",
+      "days": 3,
+      "slots_per_day": [
+        8,
+        8,
+        2
+      ]
+    },
+    "status": "ingested"
+  },
+  {
+    "source": "weather",
+    "partition": "adm4=34.71.12.1003",
+    "endpoint": "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=34.71.12.1003",
+    "batch_date": "2026-11-30",
+    "batch_id": "40d1f9c05ac2652fe53ccbea0343c5520080c004b4fbba954d844e6998cc1697",
+    "checksum": "e91b15ceed5f063a87028f272d20e70d6a0f9e19360a73be425cc49095b525bd",
+    "row_count": 18,
+    "content_type": "application/json",
+    "payload_key": "bronze/batch/weather/adm4=34.71.12.1003/dt=2026-11-30/40d1f9c05ac2652fe53ccbea0343c5520080c004b4fbba954d844e6998cc1697.json",
+    "manifest_key": "bronze/batch/weather/adm4=34.71.12.1003/dt=2026-11-30/40d1f9c05ac2652fe53ccbea0343c5520080c004b4fbba954d844e6998cc1697.manifest.json",
+    "ingest_time": "2026-11-29T17:31:39.576490+00:00",
+    "run_id": "616bca47-cfe8-411d-a9ff-d8c3ec6a8473",
+    "extra": {
+      "adm4": "34.71.12.1003",
+      "desa": "Brontokusuman",
+      "kecamatan": "Mergangsan",
+      "days": 3,
+      "slots_per_day": [
+        8,
+        8,
+        2
+      ]
+    },
+    "status": "ingested"
+  },
+  {
+    "source": "weather",
+    "partition": "adm4=34.71.13.1005",
+    "endpoint": "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=34.71.13.1005",
+    "batch_date": "2026-11-30",
+    "batch_id": "9220f4709486e0227ea78ae021e0ae72e2ecb2bbfc8ab454c938101058a02cc3",
+    "checksum": "c87d9168c335340cfd24974576d947c72cdb68c88da58021052ba21278dddcaf",
+    "row_count": 18,
+    "content_type": "application/json",
+    "payload_key": "bronze/batch/weather/adm4=34.71.13.1005/dt=2026-11-30/9220f4709486e0227ea78ae021e0ae72e2ecb2bbfc8ab454c938101058a02cc3.json",
+    "manifest_key": "bronze/batch/weather/adm4=34.71.13.1005/dt=2026-11-30/9220f4709486e0227ea78ae021e0ae72e2ecb2bbfc8ab454c938101058a02cc3.manifest.json",
+    "ingest_time": "2026-11-29T17:31:39.803247+00:00",
+    "run_id": "616bca47-cfe8-411d-a9ff-d8c3ec6a8473",
+    "extra": {
+      "adm4": "34.71.13.1005",
+      "desa": "Pandeyan",
+      "kecamatan": "Umbulharjo",
+      "days": 3,
+      "slots_per_day": [
+        8,
+        8,
+        2
+      ]
+    },
+    "status": "ingested"
+  }
+]

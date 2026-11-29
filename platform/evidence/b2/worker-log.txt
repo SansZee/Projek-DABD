@@ -1,0 +1,17 @@
+﻿traffic-prefect-worker  | Worker 'ProcessWorker 76d969f6-bacc-400f-9fca-cf7b269932d8' started!
+traffic-prefect-worker  | 17:16:42.436 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker 76d969f6-bacc-400f-9fca-cf7b269932d8' submitting flow run '9ca2b282-fa92-4ac4-a697-745e05b5f568'
+traffic-prefect-worker  | 17:16:42.785 | INFO    | prefect.flow_runs.worker - Flow run 'vague-beetle' submitted to infrastructure
+traffic-prefect-worker  | 17:16:44.950 | INFO    | Flow run 'vague-beetle' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:16:44.958 | INFO    | Flow run 'vague-beetle' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:16:44.984 | INFO    | Flow run 'vague-beetle' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:16:45.013 | INFO    | Flow run 'vague-beetle' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:16:48.345 | INFO    | Flow run 'vague-beetle' - Beginning flow run 'vague-beetle' for flow 'hello-traffic'
+traffic-prefect-worker  | 17:16:48.355 | INFO    | Flow run 'vague-beetle' - View at http://prefect-server:4200/runs/flow-run/9ca2b282-fa92-4ac4-a697-745e05b5f568
+traffic-prefect-worker  | 17:16:48.412 | INFO    | Task run 'flaky_step-3b8' - percobaan ke-1
+traffic-prefect-worker  | 17:16:48.414 | INFO    | Task run 'flaky_step-3b8' - Task run failed with exception: RuntimeError('gagal disengaja pada percobaan 1') - Retry 1/2 will start 3 second(s) from now
+traffic-prefect-worker  | 17:16:51.421 | INFO    | Task run 'flaky_step-3b8' - percobaan ke-2
+traffic-prefect-worker  | 17:16:51.428 | INFO    | Task run 'flaky_step-3b8' - Task run failed with exception: RuntimeError('gagal disengaja pada percobaan 2') - Retry 2/2 will start 3 second(s) from now
+traffic-prefect-worker  | 17:16:54.427 | INFO    | Task run 'flaky_step-3b8' - percobaan ke-3
+traffic-prefect-worker  | 17:16:54.439 | INFO    | Task run 'flaky_step-3b8' - Finished in state Completed()
+traffic-prefect-worker  | 17:16:54.440 | INFO    | Flow run 'vague-beetle' - halo kayla, sukses pada percobaan ke-3
+traffic-prefect-worker  | 17:16:54.948 | INFO    | Flow run 'vague-beetle' - Finished in state Completed()

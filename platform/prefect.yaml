@@ -1,0 +1,21 @@
+# Deployment B2/B3. WAJIB dijalankan dari dalam container worker:
+#   docker compose exec -T -w /opt/app/platform prefect-worker prefect deploy --all --no-prompt
+deployments:
+  - name: hello
+    description: "Flow hello B2: server + worker + retry terlihat di UI."
+    entrypoint: flows/hello.py:hello
+    work_pool:
+      name: default
+      job_variables: {}
+  - name: ingest-batch
+    description: "B3: ingest registry, weather, calendar ke Bronze + manifest."
+    entrypoint: flows/ingest_batch.py:ingest_batch
+    work_pool:
+      name: default
+      job_variables: {}
+  - name: build-dimensions
+    description: "B4: bangun dim_camera, dim_weather, dim_calendar (MERGE SCD-1)."
+    entrypoint: flows/build_dimensions.py:build_dimensions
+    work_pool:
+      name: default
+      job_variables: {}

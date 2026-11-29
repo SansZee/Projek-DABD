@@ -1,0 +1,331 @@
+"""Bangun dimensi Silver dari snapshot Bronze dengan Delta MERGE (SCD-1).
+
+Sumber: manifest + payload di `s3://<bucket>/bronze/batch/`.
+Target: `s3://<bucket>/silver/dim_{camera,weather,calendar}`.
+
+Natural key:
+- `dim_camera`: `camera_id`
+- `dim_weather`: (`adm4`, `local_datetime`)
+- `dim_calendar`: `date`
+
+Menjalankan ulang dengan snapshot yang sama hanya meng-update baris yang berubah
+dan menambah baris baru; tidak menggandakan.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timezone
+
+import pandas as pd
+from deltalake import DeltaTable, write_deltalake
+
+from .bronze import list_snapshots, s3_client
+from .config import Settings
+from .storage import delta_uri, storage_options
+
+ACTIVE_CAMERAS = {"JGJ-157", "JGJ-167", "JGJ-172"}
+DATE_KEY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+CAMERA_COLUMNS = [
+    "camera_id",
+    "cctv_id",
+    "cctv_title",
+    "stream_url",
+    "stream_slug",
+    "latitude",
+    "longitude",
+    "kecamatan_id",
+    "kecamatan_nama",
+    "kelurahan_id",
+    "kelurahan_nama",
+    "adm4",
+    "is_ptz",
+    "is_active_edge",
+    "source_batch_id",
+    "updated_at",
+]
+
+WEATHER_COLUMNS = [
+    "adm4",
+    "desa",
+    "kecamatan",
+    "kotkab",
+    "provinsi",
+    "local_datetime",
+    "utc_datetime",
+    "t",
+    "tp",
+    "hu",
+    "ws",
+    "wd",
+    "wd_deg",
+    "weather_desc",
+    "source_batch_id",
+    "updated_at",
+]
+
+CALENDAR_COLUMNS = [
+    "date",
+    "is_holiday",
+    "holiday_type",
+    "summary",
+    "source_batch_id",
+    "updated_at",
+]
+
+DATASETS = ("dim_camera", "dim_weather", "dim_calendar")
+
+
+def _text(value) -> str | None:
+    return None if value is None else str(value)
+
+
+def _number(value) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def adm4_from_kelurahan(kelurahan_id) -> str | None:
+    code = str(kelurahan_id or "")
+    if len(code) == 10 and code.isdigit():
+        return f"{code[0:2]}.{code[2:4]}.{code[4:6]}.{code[6:10]}"
+    return None
+
+
+def stream_slug(link: str | None) -> str | None:
+    match = re.search(r"/atcs/([^/]+)\.stream", link or "")
+    return match.group(1) if match else None
+
+
+def _stamp() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def camera_rows(payload: list[dict], batch_id: str, updated_at: str) -> pd.DataFrame:
+    rows = []
+    for item in payload:
+        cctv_id = _text(item.get("cctv_id"))
+        title = _text(item.get("cctv_title")) or ""
+        camera_id = f"JGJ-{cctv_id}"
+        rows.append(
+            {
+                "camera_id": camera_id,
+                "cctv_id": cctv_id,
+                "cctv_title": title,
+                "stream_url": _text(item.get("cctv_link")),
+                "stream_slug": stream_slug(item.get("cctv_link")),
+                "latitude": _number(item.get("cctv_latitude")),
+                "longitude": _number(item.get("cctv_longitude")),
+                "kecamatan_id": _text(item.get("kecamatan_id")),
+                "kecamatan_nama": _text(item.get("kecamatan_nama")),
+                "kelurahan_id": _text(item.get("kelurahan_id")),
+                "kelurahan_nama": _text(item.get("kelurahan_nama")),
+                "adm4": adm4_from_kelurahan(item.get("kelurahan_id")),
+                "is_ptz": "PTZ" in title.upper(),
+                "is_active_edge": camera_id in ACTIVE_CAMERAS,
+                "source_batch_id": batch_id,
+                "updated_at": updated_at,
+            }
+        )
+    frame = pd.DataFrame(rows, columns=CAMERA_COLUMNS)
+    for column in ("latitude", "longitude"):
+        frame[column] = pd.to_numeric(frame[column], errors="coerce")
+    frame["is_ptz"] = frame["is_ptz"].astype(bool)
+    frame["is_active_edge"] = frame["is_active_edge"].astype(bool)
+    return frame
+
+
+def weather_rows(snapshots: list[tuple[dict, dict]]) -> pd.DataFrame:
+    rows = []
+    for snapshot, payload in snapshots:
+        lokasi = payload["lokasi"]
+        for day in payload["data"][0]["cuaca"]:
+            for slot in day:
+                rows.append(
+                    {
+                        "adm4": lokasi.get("adm4"),
+                        "desa": lokasi.get("desa"),
+                        "kecamatan": lokasi.get("kecamatan"),
+                        "kotkab": lokasi.get("kotkab"),
+                        "provinsi": lokasi.get("provinsi"),
+                        "local_datetime": slot.get("local_datetime"),
+                        "utc_datetime": slot.get("utc_datetime"),
+                        "t": _number(slot.get("t")),
+                        "tp": _number(slot.get("tp")),
+                        "hu": _number(slot.get("hu")),
+                        "ws": _number(slot.get("ws")),
+                        "wd": slot.get("wd"),
+                        "wd_deg": _number(slot.get("wd_deg")),
+                        "weather_desc": slot.get("weather_desc"),
+                        "source_batch_id": snapshot["batch_id"],
+                        "updated_at": snapshot["ingest_time"],
+                    }
+                )
+    frame = pd.DataFrame(rows, columns=WEATHER_COLUMNS)
+    for column in ("local_datetime", "utc_datetime"):
+        frame[column] = pd.to_datetime(frame[column], errors="coerce")
+    for column in ("t", "tp", "hu", "ws", "wd_deg"):
+        frame[column] = pd.to_numeric(frame[column], errors="coerce")
+    return frame
+
+
+def calendar_date_keys(payload: dict) -> list[str]:
+    """Hanya key berbentuk YYYY-MM-DD; JSON kalender juga punya key `info`."""
+    return [str(key) for key in payload if DATE_KEY.match(str(key))]
+
+
+def calendar_rows(payload: dict, batch_id: str, updated_at: str) -> pd.DataFrame:
+    rows = []
+    for date_key in calendar_date_keys(payload):
+        item = payload[date_key]
+        rows.append(
+            {
+                "date": date_key,
+                "is_holiday": bool(item.get("holiday")),
+                "holiday_type": ", ".join(item.get("description") or []),
+                "summary": ", ".join(item.get("summary") or []),
+                "source_batch_id": batch_id,
+                "updated_at": updated_at,
+            }
+        )
+    frame = pd.DataFrame(rows, columns=CALENDAR_COLUMNS)
+    frame["date"] = pd.to_datetime(frame["date"], errors="coerce")
+    frame["is_holiday"] = frame["is_holiday"].astype(bool)
+    return frame
+
+
+def latest_snapshots(settings: Settings, source: str) -> list[tuple[dict, dict]]:
+    """Ambil manifest terbaru per partisi, lalu payload-nya."""
+    best: dict[str, dict] = {}
+    for snapshot in list_snapshots(settings, source):
+        key = snapshot.get("partition") or ""
+        current = best.get(key)
+        if current is None or (snapshot["batch_date"], snapshot["ingest_time"]) > (
+            current["batch_date"],
+            current["ingest_time"],
+        ):
+            best[key] = snapshot
+
+    client = s3_client(settings)
+    out = []
+    for key in sorted(best):
+        snapshot = best[key]
+        body = client.get_object(
+            Bucket=settings.minio_bucket, Key=snapshot["payload_key"]
+        )["Body"].read()
+        out.append((snapshot, json.loads(body)))
+    return out
+
+
+def upsert(settings: Settings, dataset: str, frame: pd.DataFrame, predicate: str) -> dict:
+    if frame.empty:
+        return {"dataset": dataset, "rows": 0, "created": False, "skipped": True}
+
+    uri = delta_uri(settings, "silver", dataset)
+    options = storage_options(settings)
+    deltas = DeltaTable.is_deltatable(uri, storage_options=options)
+    if not deltas:
+        write_deltalake(uri, frame, mode="overwrite", storage_options=options)
+        created = True
+    else:
+        (
+            DeltaTable(uri, storage_options=options)
+            .merge(
+                frame,
+                predicate=predicate,
+                source_alias="source",
+                target_alias="target",
+            )
+            .when_matched_update_all()
+            .when_not_matched_insert_all()
+            .execute()
+        )
+        created = False
+
+    rows = DeltaTable(uri, storage_options=options).to_pyarrow_table().num_rows
+    return {"dataset": dataset, "rows": rows, "created": created, "skipped": False}
+
+
+def build_camera(settings: Settings) -> dict:
+    snapshots = latest_snapshots(settings, "registry")
+    if not snapshots:
+        return {"dataset": "dim_camera", "rows": 0, "created": False, "skipped": True}
+    snapshot, payload = snapshots[-1]
+    frame = camera_rows(payload, snapshot["batch_id"], snapshot["ingest_time"])
+    return upsert(settings, "dim_camera", frame, "target.camera_id = source.camera_id")
+
+
+def build_weather(settings: Settings) -> dict:
+    snapshots = latest_snapshots(settings, "weather")
+    if not snapshots:
+        return {"dataset": "dim_weather", "rows": 0, "created": False, "skipped": True}
+    frame = weather_rows(snapshots)
+    return upsert(
+        settings,
+        "dim_weather",
+        frame,
+        "target.adm4 = source.adm4 AND target.local_datetime = source.local_datetime",
+    )
+
+
+def build_calendar(settings: Settings) -> dict:
+    snapshots = latest_snapshots(settings, "calendar")
+    if not snapshots:
+        return {"dataset": "dim_calendar", "rows": 0, "created": False, "skipped": True}
+    snapshot, payload = snapshots[-1]
+    frame = calendar_rows(payload, snapshot["batch_id"], snapshot["ingest_time"])
+    return upsert(settings, "dim_calendar", frame, "target.date = source.date")
+
+
+def build_all(settings: Settings) -> dict:
+    return {
+        "dim_camera": build_camera(settings),
+        "dim_weather": build_weather(settings),
+        "dim_calendar": build_calendar(settings),
+    }
+
+
+def main_build(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Bangun dimensi Silver dari Bronze")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(argv)
+
+    result = build_all(Settings.from_env())
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
+    print(f"{'dataset':13} {'rows':>6}  status")
+    for name, info in result.items():
+        status = "created" if info["created"] else ("skipped" if info["skipped"] else "merged")
+        print(f"{name:13} {info['rows']:6}  {status}")
+    return 0
+
+
+def main_list(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Lihat isi dimensi Silver")
+    ap.add_argument("--head", type=int, default=0, help="cetak N baris pertama")
+    args = ap.parse_args(argv)
+
+    settings = Settings.from_env()
+    options = storage_options(settings)
+    for dataset in DATASETS:
+        uri = delta_uri(settings, "silver", dataset)
+        if not DeltaTable.is_deltatable(uri, storage_options=options):
+            print(f"{dataset:13} belum ada")
+            continue
+        table = DeltaTable(uri, storage_options=options)
+        arrow = table.to_pyarrow_table()
+        print(f"{dataset:13} rows={arrow.num_rows} cols={arrow.num_columns} version={table.version()}")
+        if args.head:
+            print(arrow.slice(0, args.head).to_pandas().to_string(index=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main_build())

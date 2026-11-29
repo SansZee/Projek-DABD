@@ -14,6 +14,7 @@ edge/
 scripts/
   live_rules.py         # entrypoint: CCTV/file → deteksi → event
   draw_zones.py         # gambar poligon/kotak zona, gabung ke rules.json
+  preview.py            # preview 3 kamera: zona + bbox + event
   cctv_cameras.tsv      # kamera yang dipakai
 rules.json              # katalog aturan + geometri zona per kamera
 laporan/                # laporan progres + bukti (PNG)
@@ -85,6 +86,21 @@ uv run python scripts/live_rules.py --camera JGJ-172 --record runs/172.mp4 \
 
 Opsi berguna: `--stride 3` (proses tiap frame ke-3), `--conf 0.25`, `--buffer 40`
 (detik frame yang disimpan untuk evaluasi), `--interval 1` (detik antar evaluasi).
+
+## Preview tiga kamera
+
+Satu jendela 2×2: tiap kamera punya thread dan model sendiri (YOLO + ByteTrack),
+zona digambar berwarna, bbox deteksi diberi kelas/`track_id`/confidence, dan event
+yang terpicu ditandai lingkaran merah.
+
+```bash
+uv run python scripts/preview.py                 # klip lokal, loop, sampai q
+uv run python scripts/preview.py --live          # siaran CCTV (butuh jaringan)
+uv run python scripts/preview.py --headless --seconds 20   # uji tanpa jendela
+```
+
+`q`/Esc keluar. Kalau berat, naikkan `--stride` atau turunkan `--imgsz`; tiga model
+`yolo11l` paralel di 640 memang lebih lambat daripada satu kamera.
 
 Catatan: jangan tarik HLS langsung di worker. Terukur `VideoCapture` butuh 4,2 detik
 membuka HLS lalu mengeluarkan burst dari buffer; `live_rules.py` menangani reconnect,

@@ -20,7 +20,8 @@ scripts/
 schema/
   violation.avsc
   vehicle_seen.avsc
-docker-compose.yml      # Kafka KRaft + MinIO + Postgres
+docker-compose.yml      # Kafka KRaft + MinIO + Postgres (+ service Spark)
+platform/spark/         # job Bronze/Silver + Dockerfile Spark
 rules.json              # katalog aturan + geometri zona per kamera
 laporan/                # laporan progres + bukti (PNG)
 ```
@@ -112,6 +113,19 @@ diakses laptop edge (bukan `127.0.0.1` kalau beda mesin). Untuk pengembangan lok
 MinIO memakai image `bitnamilegacy/minio` karena image resmi MinIO tidak lagi bisa
 ditarik publik dari Docker Hub/Quay. Data disimpan di volume `minio-data`
 (`/bitnami/minio/data`), API di `127.0.0.1:9000`, konsol di `127.0.0.1:9001`.
+
+## Spark (Bronze/Silver)
+
+```bash
+docker compose build spark      # sekali; jar Delta/Kafka/Avro sudah di-bake
+scripts/init_minio.sh
+scripts/run_bronze.sh --once    # Kafka -> s3a://traffic/bronze
+scripts/run_silver.sh --once    # Bronze -> Silver + DLQ
+scripts/spark_inspect.sh --path s3a://traffic/bronze --group topic
+```
+
+Untuk laptop data — alamat internal (`kafka:29092`, `minio:9000`), firewall, dan
+aturan lain — baca [`docs/untuk-laptop-data.md`](docs/untuk-laptop-data.md).
 
 ## Preview tiga kamera
 

@@ -212,7 +212,8 @@ def main(argv=None) -> int:
     events_total = 0
     last_eval = 0.0
     started = time.time()
-    session_id = int(started * 1000)
+    started_ms = int(started * 1000)
+    session_id = started_ms
     min_lifetime_ms = int(
         rules.get("defaults", {}).get("min_track_lifetime_s", 1.0) * 1000
     )
@@ -329,7 +330,7 @@ def main(argv=None) -> int:
                 "camera_id": args.camera,
                 "frame_ts": int(time.time() * 1000)
                 if live
-                else int(cap.get(cv2.CAP_PROP_POS_MSEC)),
+                else started_ms + int(cap.get(cv2.CAP_PROP_POS_MSEC)),
                 "frame_id": processed,
                 "model_version": args.model,
                 "detections": detections,

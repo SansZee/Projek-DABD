@@ -90,6 +90,36 @@ services:
           cpus: "1.0"
           memory: 512M
 
+  spark:
+    build:
+      context: .
+      dockerfile: platform/spark/Dockerfile
+    image: traffic-spark:3.5.1
+    profiles: ["jobs"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      S3_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      SPARK_MASTER: local[2]
+      SPARK_DRIVER_MEMORY: 2g
+    volumes:
+      - ./:/opt/app:ro
+    working_dir: /opt/app
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    networks:
+      - traffic-net
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4096M
+
 volumes:
   kafka-data:
   minio-data:

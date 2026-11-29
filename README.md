@@ -126,6 +126,21 @@ Satu baris JSON per event (stderr hanya ringkasan):
 `NO_STOP_ZONE` memakai `kind` `stopped` dengan ambang diam > 5 detik.
 `track_id` hanya unik dalam satu sesi kamera; restart worker mengulang ID.
 
+## Hitung kendaraan (`vehicle_seen`)
+
+`live_rules.py` menulis satu baris per track yang hidup ≥ `defaults.min_track_lifetime_s`
+(1 detik) ke `runs/<camera>.counts.jsonl`:
+
+```bash
+uv run python scripts/live_rules.py --source clips/JGJ-157-day-raw.mp4 \
+  --camera JGJ-157 --out runs/157-events.jsonl --counts-out runs/157.counts.jsonl
+```
+
+Satu baris = satu track: `session_id`, `track_id`, `vehicle_class`, `first_seen_ts`,
+`last_seen_ts`, `frames`, `conf_max`, `anchor_x/y`. `person` ikut tercatat; untuk
+hitungan kendaraan filter `vehicle_class != "person"`. Track yang lebih pendek dari
+1 detik dibuang dan jumlahnya dilaporkan sebagai `tracks_dropped_short`.
+
 ## Menggambar zona
 
 ```bash

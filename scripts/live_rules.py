@@ -13,8 +13,13 @@ Contoh:
     uv run python scripts/live_rules.py --source clips/JGJ-157-day-raw.mp4 \
         --camera JGJ-157 --duration 30 --show
 
-    # rekam hasil anotasi
+    # rekam hasil anotasi + hitung kendaraan
     uv run python scripts/live_rules.py --camera JGJ-172 --record runs/live-172.mp4
+
+    # hitung kendaraan dari klip, tulis vehicle_seen per track
+    uv run python scripts/live_rules.py --source clips/JGJ-157-day-raw.mp4 \
+        --camera JGJ-157 --out runs/157-events.jsonl \
+        --counts-out runs/157.counts.jsonl
 """
 
 from __future__ import annotations
@@ -24,7 +29,7 @@ import json
 import signal
 import sys
 import time
-from collections import deque
+from collections import Counter, deque
 from pathlib import Path
 
 import cv2
@@ -72,6 +77,10 @@ def main() -> int:
     ap.add_argument("--buffer", type=float, default=40, help="detik frame yang disimpan untuk evaluasi")
     ap.add_argument("--interval", type=float, default=1.0, help="detik antar evaluasi")
     ap.add_argument("--out", default="-", help="JSONL event (- = stdout)")
+    ap.add_argument(
+        "--counts-out",
+        help="JSONL vehicle_seen per track; default runs/<camera>.counts.jsonl",
+    )
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--record", help="simpan video anotasi ke file ini")
     args = ap.parse_args()
@@ -97,6 +106,21 @@ def main() -> int:
     events_total = 0
     last_eval = 0.0
     started = time.time()
+    session_id = int(started * 1000)
+    min_lifetime_ms = int(
+        rules.get("defaults", {}).get("min_track_lifetime_s", 1.0) * 1000
+    )
+    counts_path = (
+        Path(args.counts_out)
+        if args.counts_out
+        else Path("runs") / f"{args.camera}.counts.jsonl"
+    )
+    counts_path.parent.mkdir(parents=True, exist_ok=True)
+    counts_file = counts_path.open("w", encoding="utf-8")
+    tracks: dict[int, dict] = {}
+    emitted: set[int] = set()
+    counts_total = 0
+    counts_by_class: Counter = Counter()
     stop = {"flag": False}
 
     def on_signal(_signum, _frame):
@@ -162,6 +186,51 @@ def main() -> int:
                 "detections": detections,
             }
             buffer.append(msg)
+
+            # vehicle_seen: satu baris per track yang hidup >= min_track_lifetime_s
+            ts = msg["frame_ts"]
+            for det in detections:
+                tid = det["track_id"]
+                if tid < 0:
+                    continue
+                ax = round((det["bbox"][0] + det["bbox"][2]) / 2, 4)
+                ay = det["bbox"][3]
+                st = tracks.get(tid)
+                if st is None:
+                    st = tracks[tid] = {
+                        "cls": det["cls"],
+                        "first_ts": ts,
+                        "last_ts": ts,
+                        "frames": 0,
+                        "conf_max": det["conf"],
+                        "ax": ax,
+                        "ay": ay,
+                    }
+                st["last_ts"] = max(st["last_ts"], ts)
+                st["frames"] += 1
+                st["conf_max"] = max(st["conf_max"], det["conf"])
+                st["ax"], st["ay"] = ax, ay
+                if tid not in emitted and st["last_ts"] - st["first_ts"] >= min_lifetime_ms:
+                    emitted.add(tid)
+                    counts_total += 1
+                    counts_by_class[st["cls"]] += 1
+                    counts_file.write(json.dumps({
+                        "schema_version": 1,
+                        "event_id": f"{session_id}/{args.camera}/{tid}",
+                        "session_id": session_id,
+                        "camera_id": args.camera,
+                        "track_id": tid,
+                        "vehicle_class": st["cls"],
+                        "first_seen_ts": st["first_ts"],
+                        "last_seen_ts": st["last_ts"],
+                        "frames": st["frames"],
+                        "conf_max": round(st["conf_max"], 3),
+                        "anchor_x": st["ax"],
+                        "anchor_y": st["ay"],
+                        "model_version": args.model,
+                    }, separators=(",", ":")) + "\n")
+                    counts_file.flush()
+
             horizon = int(args.buffer * 25 / args.stride)
             while len(buffer) > horizon:
                 buffer.popleft()
@@ -206,6 +275,12 @@ def main() -> int:
             cv2.destroyAllWindows()
         if out is not sys.stdout:
             out.close()
+        counts_file.close()
+        dropped_short = sum(
+            1
+            for tid, st in tracks.items()
+            if tid not in emitted and st["last_ts"] - st["first_ts"] < min_lifetime_ms
+        )
         elapsed = max(time.time() - started, 1e-6)
         print(json.dumps({
             "camera_id": args.camera,
@@ -213,6 +288,11 @@ def main() -> int:
             "frames_processed": processed,
             "process_fps": round(processed / elapsed, 2),
             "events": events_total,
+            "vehicle_seen": counts_total,
+            "vehicle_seen_by_class": dict(sorted(counts_by_class.items())),
+            "tracks_seen": len(tracks),
+            "tracks_dropped_short": dropped_short,
+            "counts_out": str(counts_path),
         }, indent=2), file=sys.stderr)
 
     return 0

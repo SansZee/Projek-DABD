@@ -61,6 +61,10 @@ Daftar lengkap ada di `scripts/cctv_cameras.tsv`; URL stream dibentuk dari slug 
 - **`NO_STOP_ZONE`** — area terlarang (zebra, garis stop, kotak hijau). Diuji pakai
   **titik tumpu** (tengah-bawah bbox), bukan luas bbox, jadi sudut kosong bbox yang
   miring tidak ikut dihitung. Diam ≥ 2 detik sudah cukup; tanpa syarat arus.
+- `Z-BIKE-ZONE` (tempat sepeda berhenti) memakai `NO_STOP_ZONE` dengan
+  `exclude_classes: ["person", "bicycle"]`: sepeda/pejalan kaki boleh berhenti,
+  motor/mobil/truk/bus yang berhenti di situ melanggar. Kalau beberapa zona
+  `NO_STOP_ZONE` bertumpuk, zona **paling kecil** yang dipakai.
 - **`IGNORE`** — area yang tidak pernah dinilai (parkiran, trotoar, bahu jalan).
 - Semua keluaran berlabel **indikasi**, bukan putusan. Status lampu tidak ada di
   stream, jadi "menerobos merah" tidak bisa dibuktikan.

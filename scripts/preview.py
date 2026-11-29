@@ -163,7 +163,8 @@ class CameraWorker(threading.Thread):
         self.events.append({**event, "shown_at": now})
         print(
             f"[{self.camera}] {event['rule']}/{event['kind']} "
-            f"{event['cls']}#{event['track_id']} {event['duration_s']}s",
+            f"{event['cls']}#{event['track_id']} {event['duration_s']}s "
+            f"zone={event.get('zone_id')}",
             file=sys.stderr,
         )
 

@@ -67,6 +67,15 @@ def anchor(bbox):
     return (x1 + x2) / 2.0, y2
 
 
+def polygon_area(polygon) -> float:
+    total = 0.0
+    for i in range(len(polygon)):
+        x1, y1 = polygon[i]
+        x2, y2 = polygon[(i + 1) % len(polygon)]
+        total += x1 * y2 - x2 * y1
+    return abs(total) / 2
+
+
 def zone_params(rules: dict, rule: str, zone: dict | None = None) -> dict:
     """Parameter global aturan, ditimpa oleh `params` milik zona."""
     params = dict(rules.get("rules", {}).get(rule, {}).get("params", {}))
@@ -194,17 +203,16 @@ def evaluate(messages, rules: dict, spf: float | None = None):
             ax, ay = info["anchor"]
             touched.add((camera, tid))
 
-            hit = None
+            hits = []
             for zone in forbidden_zones:
                 params = zone_params(rules, FORBIDDEN, zone)
                 if det["cls"] in params.get("exclude_classes", []):
                     continue
                 if point_in_polygon(ax, ay, zone["polygon"]):
-                    hit = (zone, params)
-                    break
-
-            if hit is not None:
-                zone, params = hit
+                    hits.append((zone, params, polygon_area(zone["polygon"])))
+            # zona paling kecil menang: area luas tidak menelan zona spesifik
+            if hits:
+                zone, params, _ = min(hits, key=lambda item: item[2])
                 forbidden_seen += 1
                 ratio = bbox_inside_ratio(det["bbox"], zone["polygon"])
                 key = (camera, tid, FORBIDDEN, zone["zone_id"])
@@ -512,6 +520,14 @@ def self_test() -> int:
     rf2["cameras"]["X"]["zones"][-1]["params"] = {"stop_after_s": 0.2}
     events, _ = evaluate([msg(i, [(9, "car", low)]) for i in range(2)], rf2, spf=0.25)
     assert len(events) == 1, events
+
+    # zona kecil lebih spesifik daripada zona besar yang menutupi seluruh frame
+    rf3 = json.loads(json.dumps(rf))
+    rf3["cameras"]["X"]["zones"].insert(
+        0, {"zone_id": "Z-BIG", "rule": FORBIDDEN, "polygon": [[0, 0], [1, 0], [1, 1], [0, 1]]}
+    )
+    events, _ = evaluate([msg(i, [(9, "car", low)]) for i in range(6)], rf3, spf=0.25)
+    assert events[0]["zone_id"] == "Z-ZEBRA", events
 
     print("self-test ok")
     return 0

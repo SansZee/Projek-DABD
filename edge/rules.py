@@ -232,9 +232,10 @@ def evaluate(messages, rules: dict, spf: float | None = None):
                 st["last"] = t
                 st["ratio"] = max(st["ratio"], ratio)
                 duration = t - st["since"]
+                # "berhenti" = diam lebih dari stop_after_s, bukan tepat sama
                 if (
                     "stopped" not in st["kinds"]
-                    and duration >= params.get("stop_after_s", 2.0)
+                    and duration > params.get("stop_after_s", 5.0)
                 ):
                     st["kinds"].add("stopped")
                     events.append(
@@ -310,7 +311,7 @@ def evaluate(messages, rules: dict, spf: float | None = None):
                 (params.get("stop_after_s", 5), "stopped"),
                 (params.get("parked_after_s", 120), "parked"),
             ):
-                if kind in st["kinds"] or duration < threshold:
+                if kind in st["kinds"] or duration <= threshold:
                     continue
                 st["kinds"].add(kind)
                 events.append(
@@ -528,6 +529,13 @@ def self_test() -> int:
     )
     events, _ = evaluate([msg(i, [(9, "car", low)]) for i in range(6)], rf3, spf=0.25)
     assert events[0]["zone_id"] == "Z-ZEBRA", events
+
+    # "berhenti" = diam lebih dari 5 detik, bukan tepat 5 detik
+    rf5 = json.loads(json.dumps(rf))
+    rf5["rules"][FORBIDDEN]["params"]["stop_after_s"] = 5.0
+    assert evaluate([msg(i, [(9, "car", low)]) for i in range(21)], rf5, spf=0.25)[0] == []
+    events, _ = evaluate([msg(i, [(9, "car", low)]) for i in range(22)], rf5, spf=0.25)
+    assert len(events) == 1, events
 
     print("self-test ok")
     return 0

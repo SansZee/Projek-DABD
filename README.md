@@ -60,7 +60,8 @@ Daftar lengkap ada di `scripts/cctv_cameras.tsv`; URL stream dibentuk dari slug 
   dalam radius 0,25 frame. Syarat ketiga mematikan false positive antrean lampu merah.
 - **`NO_STOP_ZONE`** — area terlarang (zebra, garis stop, kotak hijau). Diuji pakai
   **titik tumpu** (tengah-bawah bbox), bukan luas bbox, jadi sudut kosong bbox yang
-  miring tidak ikut dihitung. Diam ≥ 2 detik sudah cukup; tanpa syarat arus.
+  miring tidak ikut dihitung. Diam **lebih dari 5 detik** baru dianggap berhenti;
+  tanpa syarat arus.
 - `Z-BIKE-ZONE` (tempat sepeda berhenti) memakai `NO_STOP_ZONE` dengan
   `exclude_classes: ["person", "bicycle"]`: sepeda/pejalan kaki boleh berhenti,
   motor/mobil/truk/bus yang berhenti di situ melanggar. Kalau beberapa zona
@@ -122,7 +123,7 @@ Satu baris JSON per event (stderr hanya ringkasan):
 ```
 
 `kind` = `stopped` atau `parked`; `zone_id` menunjukkan zona yang memicu. Zona
-`NO_STOP_ZONE` memakai `kind` `stopped` dengan ambang 2 detik.
+`NO_STOP_ZONE` memakai `kind` `stopped` dengan ambang diam > 5 detik.
 `track_id` hanya unik dalam satu sesi kamera; restart worker mengulang ID.
 
 ## Menggambar zona

@@ -86,8 +86,9 @@ BASE_DOC = {
         },
         "NO_STOP_ZONE": {
             "params": {
-                # Berhenti di zebra/garis stop/kotak hijau. Diuji pakai titik tumpu.
-                "stop_after_s": 2,
+                # Berhenti di zebra/garis stop/kotak hijau. Diuji pakai titik tumpu;
+                # baru dianggap berhenti setelah diam lebih dari 5 detik.
+                "stop_after_s": 5,
                 "exclude_classes": ["person", "bicycle", "bus"],
                 "window_s": 2.0,
                 "move_eps": 0.01,

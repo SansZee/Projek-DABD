@@ -1,0 +1,25 @@
+{
+  "type": "record",
+  "name": "Violation",
+  "namespace": "id.dabd.traffic",
+  "doc": "Satu indikasi pelanggaran dari edge. event_ts dan started_ts dalam epoch milidetik.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "event_id", "type": "string"},
+    {"name": "session_id", "type": "long"},
+    {"name": "camera_id", "type": "string"},
+    {"name": "zone_id", "type": "string"},
+    {"name": "rule", "type": "string"},
+    {"name": "kind", "type": "string"},
+    {"name": "vehicle_class", "type": "string"},
+    {"name": "track_id", "type": "int"},
+    {"name": "event_ts", "type": "long"},
+    {"name": "started_ts", "type": "long"},
+    {"name": "duration_s", "type": "double"},
+    {"name": "inside_ratio", "type": "double"},
+    {"name": "flow_ratio", "type": "double"},
+    {"name": "anchor_x", "type": "double"},
+    {"name": "anchor_y", "type": "double"},
+    {"name": "label", "type": "string"}
+  ]
+}

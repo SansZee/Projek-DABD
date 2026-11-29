@@ -1,0 +1,21 @@
+{
+  "type": "record",
+  "name": "VehicleSeen",
+  "namespace": "id.dabd.traffic",
+  "doc": "Satu kendaraan unik per sesi kamera. Dipakai untuk menghitung jumlah kendaraan.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "event_id", "type": "string"},
+    {"name": "session_id", "type": "long"},
+    {"name": "camera_id", "type": "string"},
+    {"name": "track_id", "type": "int"},
+    {"name": "vehicle_class", "type": "string"},
+    {"name": "first_seen_ts", "type": "long"},
+    {"name": "last_seen_ts", "type": "long"},
+    {"name": "frames", "type": "int"},
+    {"name": "conf_max", "type": "double"},
+    {"name": "anchor_x", "type": "double"},
+    {"name": "anchor_y", "type": "double"},
+    {"name": "model_version", "type": "string"}
+  ]
+}

@@ -22,5 +22,8 @@ clips/
 # Arsip git bundle
 *.bundle
 
+# Secrets
+.env
+
 # OS/editor
 .DS_Store

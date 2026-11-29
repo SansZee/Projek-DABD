@@ -11,11 +11,16 @@ dan di-batch di laptop lain untuk insight (jumlah kendaraan, pelanggaran, jenisn
 ```
 edge/
   rules.py              # evaluator aturan (ALLOWED_STOP_ZONE, NO_STOP_ZONE, IGNORE) + self-test
+  pipeline.py           # CCTV/klip → aturan → Avro → Kafka
 scripts/
-  live_rules.py         # entrypoint: CCTV/file → deteksi → event
-  draw_zones.py         # gambar poligon/kotak zona, gabung ke rules.json
   preview.py            # preview 3 kamera: zona + bbox + event
+  draw_zones.py         # gambar poligon/kotak zona, gabung ke rules.json
+  create_topics.sh      # buat 3 topik Kafka
   cctv_cameras.tsv      # kamera yang dipakai
+schema/
+  violation.avsc
+  vehicle_seen.avsc
+docker-compose.yml      # Kafka KRaft + MinIO + Postgres
 rules.json              # katalog aturan + geometri zona per kamera
 laporan/                # laporan progres + bukti (PNG)
 ```
@@ -45,9 +50,9 @@ git config core.hooksPath .githooks     # tolak file > 5 MB saat commit
 
 | ID | Lokasi | Zona |
 |---|---|---|
-| JGJ-157 | Simpang Jogokariyan V. Selatan | `Z-QUEUE`, `Z-PINGGIR-KIRI`, `Z-TOKO` |
-| JGJ-172 | Simpang Pasar Gading 1 (Timur) | `Z-QUEUE`, `Z-BAHU` |
-| JGJ-167 | Simpang Gambiran 2 – Jl. Veteran | `Z-QUEUE` |
+| JGJ-157 | Simpang Jogokariyan V. Selatan | `Z-QUEUE`, `Z-PINGGIR-KIRI`, `Z-TOKO`, `Z-MARKA`, `Z-BIKE-ZONE` |
+| JGJ-172 | Simpang Pasar Gading 1 (Timur) | `Z-QUEUE`, `Z-BAHU`, `Z-ZEBRA`, `Z-BELOK-KIRI` |
+| JGJ-167 | Simpang Gambiran 2 – Jl. Veteran | `Z-QUEUE`, `Z-BIKE-ZONE`, `Z-PINGGIR-KIRI` |
 
 Semua kamera statis 1280×720 @ 25 fps (bukan PTZ, supaya poligon tetap valid).
 Daftar lengkap ada di `scripts/cctv_cameras.tsv`; URL stream dibentuk dari slug Wowza.
@@ -77,20 +82,36 @@ akan memicunya.
 ## Menjalankan
 
 ```bash
-# kamera aktif, jalan sampai Ctrl+C
-uv run python scripts/live_rules.py --camera JGJ-157
+# tanpa Kafka: JSONL yang bentuknya sama dengan record Avro
+uv run python edge/pipeline.py --source clips/JGJ-157-day-raw.mp4 \
+  --camera JGJ-157 --duration 30 --stride 6 --dry-run \
+  --out runs/157-events.jsonl --counts-out runs/157.counts.jsonl
 
-# klip lokal, 30 detik, tampilkan jendela
-uv run python scripts/live_rules.py --source clips/JGJ-157-day-raw.mp4 \
-  --camera JGJ-157 --duration 30 --show
+# kirim ke Kafka lokal
+uv run python edge/pipeline.py --camera JGJ-157
 
-# rekam hasil anotasi + simpan event
-uv run python scripts/live_rules.py --camera JGJ-172 --record runs/172.mp4 \
-  --out runs/172-events.jsonl
+# laptop edge → broker di laptop data
+KAFKA_BOOTSTRAP_SERVERS=192.168.1.20:9092 uv run python edge/pipeline.py --camera JGJ-157
 ```
 
 Opsi berguna: `--stride 3` (proses tiap frame ke-3), `--conf 0.25`, `--buffer 40`
 (detik frame yang disimpan untuk evaluasi), `--interval 1` (detik antar evaluasi).
+
+## Pipeline Kafka + storage
+
+```bash
+cp .env.example .env        # ganti password; set HOST_IP ke IP laptop data
+docker compose up -d        # Kafka KRaft, MinIO, Postgres
+scripts/create_topics.sh    # traffic.violation.v1, traffic.vehicle_seen.v1, traffic.dlq.v1
+```
+
+`HOST_IP` dipakai sebagai alamat listener Kafka eksternal, jadi harus IP yang bisa
+diakses laptop edge (bukan `127.0.0.1` kalau beda mesin). Untuk pengembangan lokal,
+`127.0.0.1` cukup.
+
+MinIO memakai image `bitnamilegacy/minio` karena image resmi MinIO tidak lagi bisa
+ditarik publik dari Docker Hub/Quay. Data disimpan di volume `minio-data`
+(`/bitnami/minio/data`), API di `127.0.0.1:9000`, konsol di `127.0.0.1:9001`.
 
 ## Preview tiga kamera
 
@@ -108,7 +129,7 @@ uv run python scripts/preview.py --headless --seconds 20   # uji tanpa jendela
 `yolo11l` paralel di 640 memang lebih lambat daripada satu kamera.
 
 Catatan: jangan tarik HLS langsung di worker. Terukur `VideoCapture` butuh 4,2 detik
-membuka HLS lalu mengeluarkan burst dari buffer; `live_rules.py` menangani reconnect,
+membuka HLS lalu mengeluarkan burst dari buffer; `pipeline.py` menangani reconnect,
 tapi MediaMTX tetap lebih stabil untuk produksi.
 
 ## Event yang dihasilkan
@@ -128,12 +149,14 @@ Satu baris JSON per event (stderr hanya ringkasan):
 
 ## Hitung kendaraan (`vehicle_seen`)
 
-`live_rules.py` menulis satu baris per track yang hidup ≥ `defaults.min_track_lifetime_s`
-(1 detik) ke `runs/<camera>.counts.jsonl`:
+`pipeline.py` mengirim satu pesan `vehicle_seen` per track yang hidup ≥
+`defaults.min_track_lifetime_s` (1 detik). Dengan `--dry-run` pesan itu ditulis ke
+`--counts-out`:
 
 ```bash
-uv run python scripts/live_rules.py --source clips/JGJ-157-day-raw.mp4 \
-  --camera JGJ-157 --out runs/157-events.jsonl --counts-out runs/157.counts.jsonl
+uv run python edge/pipeline.py --source clips/JGJ-157-day-raw.mp4 \
+  --camera JGJ-157 --dry-run \
+  --out runs/157-events.jsonl --counts-out runs/157.counts.jsonl
 ```
 
 Satu baris = satu track: `session_id`, `track_id`, `vehicle_class`, `first_seen_ts`,

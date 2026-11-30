@@ -22,6 +22,11 @@ clips/
 # Arsip git bundle
 *.bundle
 
+# Platform (batch/DQ)
+platform/.prefect/
+platform/runs/
+*.sqlite3
+
 # Secrets
 .env
 

@@ -1,0 +1,8 @@
+﻿registry: 1 snapshot dalam rentang
+  2026-11-30                      rows= 151 cbf47db2b43a
+weather: 3 snapshot dalam rentang
+  2026-11-30 adm4=34.71.08.1003   rows=  18 a1ccf691cb09
+  2026-11-30 adm4=34.71.12.1003   rows=  18 40d1f9c05ac2
+  2026-11-30 adm4=34.71.13.1005   rows=  18 9220f4709486
+calendar: 1 snapshot dalam rentang
+  2026-11-30                      rows=  56 17e08182a07c

@@ -1,0 +1,23 @@
+﻿.................................................                        [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                                  Stmts   Miss  Cover   Missing
+-------------------------------------------------------------------
+src\traffic_platform\__init__.py          1      0   100%
+src\traffic_platform\backup.py          103     27    74%   161-173, 177-191, 195
+src\traffic_platform\bronze.py          110     65    41%   27, 55-58, 70, 74-82, 91-143, 147-162, 181-208, 212
+src\traffic_platform\checks.py          104     78    25%   19-77, 81-103, 107-124, 139, 141, 143, 147, 152
+src\traffic_platform\config.py           37      1    97%   60
+src\traffic_platform\delta_smoke.py      50     50     0%   8-80
+src\traffic_platform\dictionary.py      103     33    68%   118-120, 132, 155-163, 212-213, 267-272, 277-288, 292
+src\traffic_platform\dimensions.py      233    124    47%   92-93, 109, 250-257, 261-287, 299-304, 310-314, 325-330, 336, 352-359, 383-407, 411-432, 436-480, 484
+src\traffic_platform\dq.py              297    198    33%   113, 132, 142, 157, 171, 296-301, 305-312, 321-327, 331-355, 365-449, 462-541, 553-557, 561-570, 574-610, 614-640, 644-660, 664-699, 703
+src\traffic_platform\governance.py       91     16    82%   43, 57, 59, 61, 82, 85-86, 111-112, 132-138, 144
+src\traffic_platform\kafka_probe.py      75     31    59%   38-42, 52-86, 96
+src\traffic_platform\ops.py              84     30    64%   41-43, 53, 59-64, 145-149, 161, 163-164, 169-175, 188-198, 202
+src\traffic_platform\sources.py          41     20    51%   33-34, 38-47, 58-68, 86-93
+src\traffic_platform\storage.py           7      2    71%   12, 24
+-------------------------------------------------------------------
+TOTAL                                  1336    675    49%
+49 passed in 3.85s

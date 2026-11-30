@@ -1,0 +1,87 @@
+{
+  "run_id": "2cc612b9-72df-49b7-88e1-16d6f960c9e8",
+  "flow": "ingest_batch",
+  "status": "success",
+  "started_at": "2026-11-30T07:15:53.583353+00:00",
+  "ended_at": "2026-11-30T07:15:37.906130+00:00",
+  "rows_in": 264,
+  "rows_out": 264,
+  "inputs": [
+    {
+      "dataset": "source/registry",
+      "endpoint": "https://cctv.jogjakota.go.id/home/getdata",
+      "partition": ""
+    },
+    {
+      "dataset": "source/weather",
+      "endpoint": "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=34.71.12.1003",
+      "partition": "adm4=34.71.12.1003"
+    },
+    {
+      "dataset": "source/weather",
+      "endpoint": "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=34.71.13.1005",
+      "partition": "adm4=34.71.13.1005"
+    },
+    {
+      "dataset": "source/weather",
+      "endpoint": "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=34.71.08.1003",
+      "partition": "adm4=34.71.08.1003"
+    },
+    {
+      "dataset": "source/calendar",
+      "endpoint": "https://raw.githubusercontent.com/guangrei/APIHariLibur_V2/main/calendar.json",
+      "partition": ""
+    }
+  ],
+  "outputs": [
+    {
+      "dataset": "bronze/batch/registry",
+      "partition": "",
+      "batch_id": "799e4acd93f067c67b6a6d2e4ddd51cb2a82f15ef69406ce740b9e275272eab7",
+      "checksum": "5e2f0ffcb2f84e230e4d322eb2804f2bf5d025a67cf0da0d68ea418070d85d8b",
+      "rows": 151,
+      "status": "ingested"
+    },
+    {
+      "dataset": "bronze/batch/weather",
+      "partition": "adm4=34.71.12.1003",
+      "batch_id": "16264e999320e19b62c1b19f73cdc5226ef682f239057c0ce999fe0549280147",
+      "checksum": "e1dcd4d8dde0f4d256c613868197c0e375845b4b07a4a0962df3eb2a2fb5e325",
+      "rows": 19,
+      "status": "ingested"
+    },
+    {
+      "dataset": "bronze/batch/weather",
+      "partition": "adm4=34.71.13.1005",
+      "batch_id": "d2df64cb7d0133ec4958a9a4277f98c5b436761eb2559e06dcf68e278841ebe9",
+      "checksum": "7cf2e1e9373cc6223d1f51617be3e45e02cc797f5eebd3075348540c2891e384",
+      "rows": 19,
+      "status": "ingested"
+    },
+    {
+      "dataset": "bronze/batch/weather",
+      "partition": "adm4=34.71.08.1003",
+      "batch_id": "6078b069f5d8c3941e39a65d9bd6973cded994027933afb878c27e289795206d",
+      "checksum": "6713c17ac4f0da3ab95853fceacf29e911ccef5752084f6e29057e53b909be49",
+      "rows": 19,
+      "status": "ingested"
+    },
+    {
+      "dataset": "bronze/batch/calendar",
+      "partition": "",
+      "batch_id": "17e08182a07cfff9ff5a9e7b91f5884ab1fbe73441e9dd2313d5a29d27e72537",
+      "checksum": "8f0689d6f140aeda9a67fcb8a2076160ed1111e66e34ab53e851f1c1ed2b3ec8",
+      "rows": 56,
+      "status": "skipped_existing"
+    }
+  ],
+  "params": {
+    "sources": [
+      "registry",
+      "weather",
+      "calendar"
+    ]
+  },
+  "error": null,
+  "git_commit": "e27a9ae"
+}

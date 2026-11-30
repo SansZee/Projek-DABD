@@ -1,0 +1,404 @@
+﻿traffic-prefect-worker  | Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' started!
+traffic-prefect-worker  | 17:50:03.909 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run 'abdde91f-2470-4850-b2be-30865e358aac'
+traffic-prefect-worker  | 17:50:04.183 | INFO    | prefect.flow_runs.worker - Flow run 'spectacular-swan' submitted to infrastructure
+traffic-prefect-worker  | 17:50:05.983 | INFO    | Flow run 'spectacular-swan' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:50:05.991 | INFO    | Flow run 'spectacular-swan' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:50:06.008 | INFO    | Flow run 'spectacular-swan' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:50:06.032 | INFO    | Flow run 'spectacular-swan' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:50:09.823 | INFO    | Flow run 'spectacular-swan' - Beginning flow run 'spectacular-swan' for flow 'build-dimensions'
+traffic-prefect-worker  | 17:50:09.831 | INFO    | Flow run 'spectacular-swan' - View at http://prefect-server:4200/runs/flow-run/abdde91f-2470-4850-b2be-30865e358aac
+traffic-prefect-worker  | 17:50:10.953 | INFO    | Task run 'build_camera_task-c6e' - dim_camera    rows=  151 status=created
+traffic-prefect-worker  | 17:50:10.957 | INFO    | Task run 'build_camera_task-c6e' - Finished in state Completed()
+traffic-prefect-worker  | 17:50:11.174 | INFO    | Task run 'build_weather_task-4f3' - dim_weather   rows=   54 status=created
+traffic-prefect-worker  | 17:50:11.178 | INFO    | Task run 'build_weather_task-4f3' - Finished in state Completed()
+traffic-prefect-worker  | 17:50:11.298 | INFO    | Task run 'build_calendar_task-a7d' - dim_calendar  rows=   55 status=created
+traffic-prefect-worker  | 17:50:11.301 | INFO    | Task run 'build_calendar_task-a7d' - Finished in state Completed()
+traffic-prefect-worker  | 17:50:11.302 | INFO    | Flow run 'spectacular-swan' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 17:50:11.347 | INFO    | Flow run 'spectacular-swan' - Finished in state Completed()
+traffic-prefect-worker  | 17:51:45.346 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '14c9d647-2b5a-44e3-b6e8-2fb9ffc1d4fa'
+traffic-prefect-worker  | 17:51:45.575 | INFO    | prefect.flow_runs.worker - Flow run 'olivine-quokka' submitted to infrastructure
+traffic-prefect-worker  | 17:51:47.195 | INFO    | Flow run 'olivine-quokka' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:51:47.203 | INFO    | Flow run 'olivine-quokka' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:51:47.224 | INFO    | Flow run 'olivine-quokka' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:51:47.251 | INFO    | Flow run 'olivine-quokka' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:51:51.575 | INFO    | Flow run 'olivine-quokka' - Beginning flow run 'olivine-quokka' for flow 'build-dimensions'
+traffic-prefect-worker  | 17:51:51.585 | INFO    | Flow run 'olivine-quokka' - View at http://prefect-server:4200/runs/flow-run/14c9d647-2b5a-44e3-b6e8-2fb9ffc1d4fa
+traffic-prefect-worker  | 17:51:52.129 | INFO    | Task run 'build_camera_task-66c' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 17:51:52.133 | INFO    | Task run 'build_camera_task-66c' - Finished in state Completed()
+traffic-prefect-worker  | 17:51:52.322 | INFO    | Task run 'build_weather_task-e36' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 17:51:52.326 | INFO    | Task run 'build_weather_task-e36' - Finished in state Completed()
+traffic-prefect-worker  | 17:51:52.446 | INFO    | Task run 'build_calendar_task-4ec' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 17:51:52.450 | INFO    | Task run 'build_calendar_task-4ec' - Finished in state Completed()
+traffic-prefect-worker  | 17:51:52.451 | INFO    | Flow run 'olivine-quokka' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 17:51:52.490 | INFO    | Flow run 'olivine-quokka' - Finished in state Completed()
+traffic-prefect-worker  | 17:53:52.749 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run 'c63b4b0e-8d66-4b79-a88a-5bc4a141ab6f'
+traffic-prefect-worker  | 17:53:53.032 | INFO    | prefect.flow_runs.worker - Flow run 'loyal-teal' submitted to infrastructure
+traffic-prefect-worker  | 17:53:54.740 | INFO    | Flow run 'loyal-teal' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:53:54.747 | INFO    | Flow run 'loyal-teal' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:53:54.763 | INFO    | Flow run 'loyal-teal' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:53:54.789 | INFO    | Flow run 'loyal-teal' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:53:42.263 | INFO    | Flow run 'loyal-teal' - Beginning flow run 'loyal-teal' for flow 'build-dimensions'
+traffic-prefect-worker  | 17:53:42.271 | INFO    | Flow run 'loyal-teal' - View at http://prefect-server:4200/runs/flow-run/c63b4b0e-8d66-4b79-a88a-5bc4a141ab6f
+traffic-prefect-worker  | 17:53:42.897 | INFO    | Task run 'build_camera_task-c14' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 17:53:42.901 | INFO    | Task run 'build_camera_task-c14' - Finished in state Completed()
+traffic-prefect-worker  | 17:53:43.064 | INFO    | Task run 'build_weather_task-1d3' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 17:53:43.068 | INFO    | Task run 'build_weather_task-1d3' - Finished in state Completed()
+traffic-prefect-worker  | 17:53:43.196 | INFO    | Task run 'build_calendar_task-ad0' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 17:53:43.200 | INFO    | Task run 'build_calendar_task-ad0' - Finished in state Completed()
+traffic-prefect-worker  | 17:53:43.202 | INFO    | Flow run 'loyal-teal' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 17:53:43.240 | INFO    | Flow run 'loyal-teal' - Finished in state Completed()
+traffic-prefect-worker  | 05:37:40.495 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '38e020cb-8538-42d4-a72d-59c4b07d87db'
+traffic-prefect-worker  | 05:37:42.541 | INFO    | prefect.flow_runs.worker - Flow run 'awesome-lizard' submitted to infrastructure
+traffic-prefect-worker  | 05:37:44.924 | INFO    | Flow run 'awesome-lizard' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 05:37:44.936 | INFO    | Flow run 'awesome-lizard' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 05:37:44.961 | INFO    | Flow run 'awesome-lizard' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 05:37:45.023 | INFO    | Flow run 'awesome-lizard' - All deployment steps completed successfully
+traffic-prefect-worker  | 05:37:49.485 | INFO    | Flow run 'awesome-lizard' - Beginning flow run 'awesome-lizard' for flow 'backfill-dimensions'
+traffic-prefect-worker  | 05:37:49.495 | INFO    | Flow run 'awesome-lizard' - View at http://prefect-server:4200/runs/flow-run/38e020cb-8538-42d4-a72d-59c4b07d87db
+traffic-prefect-worker  | 05:37:49.497 | INFO    | Flow run 'awesome-lizard' - backfill dimensi Silver 2026-11-01 .. 2026-12-31
+traffic-prefect-worker  | 05:37:51.615 | INFO    | Task run 'backfill_camera-253' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 05:37:51.620 | INFO    | Task run 'backfill_camera-253' - Finished in state Completed()
+traffic-prefect-worker  | 05:37:51.905 | INFO    | Task run 'backfill_weather-9e1' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 05:37:51.909 | INFO    | Task run 'backfill_weather-9e1' - Finished in state Completed()
+traffic-prefect-worker  | 05:37:52.106 | INFO    | Task run 'backfill_calendar-acc' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 05:37:52.110 | INFO    | Task run 'backfill_calendar-acc' - Finished in state Completed()
+traffic-prefect-worker  | 05:37:52.111 | INFO    | Flow run 'awesome-lizard' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 05:37:52.168 | INFO    | Flow run 'awesome-lizard' - Finished in state Completed()
+traffic-prefect-worker  | 05:41:37.408 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '4419df46-2f03-49af-a554-8132b5773bc5'
+traffic-prefect-worker  | 05:41:37.932 | INFO    | prefect.flow_runs.worker - Flow run 'reasonable-carp' submitted to infrastructure
+traffic-prefect-worker  | 05:41:39.855 | INFO    | Flow run 'reasonable-carp' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 05:41:39.864 | INFO    | Flow run 'reasonable-carp' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 05:41:39.884 | INFO    | Flow run 'reasonable-carp' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 05:41:39.924 | INFO    | Flow run 'reasonable-carp' - All deployment steps completed successfully
+traffic-prefect-worker  | 05:41:44.407 | INFO    | Flow run 'reasonable-carp' - Beginning flow run 'reasonable-carp' for flow 'backfill-dimensions'
+traffic-prefect-worker  | 05:41:44.417 | INFO    | Flow run 'reasonable-carp' - View at http://prefect-server:4200/runs/flow-run/4419df46-2f03-49af-a554-8132b5773bc5
+traffic-prefect-worker  | 05:41:44.419 | INFO    | Flow run 'reasonable-carp' - backfill dimensi Silver 2026-11-01 .. 2026-12-31
+traffic-prefect-worker  | 05:41:46.018 | INFO    | Task run 'backfill_camera-103' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 05:41:46.022 | INFO    | Task run 'backfill_camera-103' - Finished in state Completed()
+traffic-prefect-worker  | 05:41:46.217 | INFO    | Task run 'backfill_weather-e70' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 05:41:46.222 | INFO    | Task run 'backfill_weather-e70' - Finished in state Completed()
+traffic-prefect-worker  | 05:41:46.377 | INFO    | Task run 'backfill_calendar-bb0' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 05:41:46.381 | INFO    | Task run 'backfill_calendar-bb0' - Finished in state Completed()
+traffic-prefect-worker  | 05:41:46.383 | INFO    | Flow run 'reasonable-carp' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 05:41:46.568 | INFO    | Flow run 'reasonable-carp' - Finished in state Completed()
+traffic-prefect-worker  | 05:43:08.132 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '3a72abce-3fce-4a4d-8ac7-83dc723dffe1'
+traffic-prefect-worker  | 05:43:08.537 | INFO    | prefect.flow_runs.worker - Flow run 'succinct-chimpanzee' submitted to infrastructure
+traffic-prefect-worker  | 05:43:10.387 | INFO    | Flow run 'succinct-chimpanzee' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 05:43:10.395 | INFO    | Flow run 'succinct-chimpanzee' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 05:43:10.419 | INFO    | Flow run 'succinct-chimpanzee' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 05:43:10.459 | INFO    | Flow run 'succinct-chimpanzee' - All deployment steps completed successfully
+traffic-prefect-worker  | 05:43:14.253 | INFO    | Flow run 'succinct-chimpanzee' - Beginning flow run 'succinct-chimpanzee' for flow 'backfill-dimensions'
+traffic-prefect-worker  | 05:43:14.262 | INFO    | Flow run 'succinct-chimpanzee' - View at http://prefect-server:4200/runs/flow-run/3a72abce-3fce-4a4d-8ac7-83dc723dffe1
+traffic-prefect-worker  | 05:43:14.265 | INFO    | Flow run 'succinct-chimpanzee' - backfill dimensi Silver 2026-11-01 .. 2026-12-31
+traffic-prefect-worker  | 05:43:14.861 | INFO    | Task run 'backfill_camera-837' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 05:43:14.866 | INFO    | Task run 'backfill_camera-837' - Finished in state Completed()
+traffic-prefect-worker  | 05:43:15.112 | INFO    | Task run 'backfill_weather-185' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 05:43:15.116 | INFO    | Task run 'backfill_weather-185' - Finished in state Completed()
+traffic-prefect-worker  | 05:43:15.280 | INFO    | Task run 'backfill_calendar-db5' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 05:43:15.284 | INFO    | Task run 'backfill_calendar-db5' - Finished in state Completed()
+traffic-prefect-worker  | 05:43:15.285 | INFO    | Flow run 'succinct-chimpanzee' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 05:43:15.329 | INFO    | Flow run 'succinct-chimpanzee' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:01.664 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '7fb8ca55-74c2-4166-a0de-7e9f67c3b95e'
+traffic-prefect-worker  | 05:59:02.495 | INFO    | prefect.flow_runs.worker - Flow run 'maroon-starling' submitted to infrastructure
+traffic-prefect-worker  | 05:59:04.712 | INFO    | Flow run 'maroon-starling' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 05:59:04.727 | INFO    | Flow run 'maroon-starling' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 05:59:04.760 | INFO    | Flow run 'maroon-starling' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 05:59:04.822 | INFO    | Flow run 'maroon-starling' - All deployment steps completed successfully
+traffic-prefect-worker  | 05:59:09.408 | INFO    | Flow run 'maroon-starling' - Beginning flow run 'maroon-starling' for flow 'run-dq'
+traffic-prefect-worker  | 05:59:09.418 | INFO    | Flow run 'maroon-starling' - View at http://prefect-server:4200/runs/flow-run/7fb8ca55-74c2-4166-a0de-7e9f67c3b95e
+traffic-prefect-worker  | 05:59:10.790 | INFO    | Task run 'dq_dataset-d1a' - dim_camera             rows=  151 err=0.0000 all=0.1325 status=pass quarantine=20
+traffic-prefect-worker  | 05:59:10.795 | INFO    | Task run 'dq_dataset-d1a' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:11.029 | INFO    | Task run 'dq_dataset-2ec' - dim_weather            rows=   54 err=0.0000 all=0.0000 status=pass quarantine=0
+traffic-prefect-worker  | 05:59:11.032 | INFO    | Task run 'dq_dataset-2ec' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:11.359 | INFO    | Task run 'dq_dataset-ded' - dim_calendar           rows=   55 err=0.0000 all=0.0000 status=pass quarantine=0
+traffic-prefect-worker  | 05:59:11.362 | INFO    | Task run 'dq_dataset-ded' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:11.379 | INFO    | Task run 'dq_dataset-e0a' - violation              missing (belum ada di Silver)
+traffic-prefect-worker  | 05:59:11.381 | INFO    | Task run 'dq_dataset-e0a' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:11.442 | INFO    | Task run 'dq_dataset-ff6' - vehicle_seen           missing (belum ada di Silver)
+traffic-prefect-worker  | 05:59:11.445 | INFO    | Task run 'dq_dataset-ff6' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:11.468 | INFO    | Task run 'dq_cross_dataset-83c' - cross_dataset_facts    status=missing
+traffic-prefect-worker  | 05:59:11.470 | INFO    | Task run 'dq_cross_dataset-83c' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:11.677 | INFO    | Task run 'publish_gate-ba4' - gate dim_calendar           ratio=0.0000 -> pass
+traffic-prefect-worker  | 05:59:11.678 | INFO    | Task run 'publish_gate-ba4' - gate dim_camera             ratio=0.0000 -> pass
+traffic-prefect-worker  | 05:59:11.679 | INFO    | Task run 'publish_gate-ba4' - gate dim_weather            ratio=0.0000 -> pass
+traffic-prefect-worker  | 05:59:11.681 | INFO    | Task run 'publish_gate-ba4' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:11.682 | INFO    | Flow run 'maroon-starling' - dq selesai: dim_camera=pass, dim_weather=pass, dim_calendar=pass, violation=missing, vehicle_seen=missing, cross_dataset_facts=missing
+traffic-prefect-worker  | 05:59:12.096 | INFO    | Flow run 'maroon-starling' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:33.504 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '583708c5-362d-41e8-ba5e-5b7c3eb021d9'
+traffic-prefect-worker  | 05:59:34.020 | INFO    | prefect.flow_runs.worker - Flow run 'grateful-beetle' submitted to infrastructure
+traffic-prefect-worker  | 05:59:36.081 | INFO    | Flow run 'grateful-beetle' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 05:59:36.094 | INFO    | Flow run 'grateful-beetle' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 05:59:36.123 | INFO    | Flow run 'grateful-beetle' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 05:59:36.189 | INFO    | Flow run 'grateful-beetle' - All deployment steps completed successfully
+traffic-prefect-worker  | 05:59:40.794 | INFO    | Flow run 'grateful-beetle' - Beginning flow run 'grateful-beetle' for flow 'run-dq'
+traffic-prefect-worker  | 05:59:40.809 | INFO    | Flow run 'grateful-beetle' - View at http://prefect-server:4200/runs/flow-run/583708c5-362d-41e8-ba5e-5b7c3eb021d9
+traffic-prefect-worker  | 05:59:41.499 | INFO    | Task run 'dq_dataset-7d9' - dim_camera             rows=  151 err=0.0000 all=0.1325 status=pass quarantine=20
+traffic-prefect-worker  | 05:59:41.513 | INFO    | Task run 'dq_dataset-7d9' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:41.882 | INFO    | Task run 'dq_dataset-ca9' - dim_weather            rows=   54 err=0.0000 all=0.0000 status=pass quarantine=0
+traffic-prefect-worker  | 05:59:41.891 | INFO    | Task run 'dq_dataset-ca9' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:42.238 | INFO    | Task run 'dq_dataset-b54' - dim_calendar           rows=   55 err=0.0000 all=0.0000 status=pass quarantine=0
+traffic-prefect-worker  | 05:59:42.242 | INFO    | Task run 'dq_dataset-b54' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:42.265 | INFO    | Task run 'dq_dataset-576' - violation              missing (belum ada di Silver)
+traffic-prefect-worker  | 05:59:42.269 | INFO    | Task run 'dq_dataset-576' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:42.289 | INFO    | Task run 'dq_dataset-e55' - vehicle_seen           missing (belum ada di Silver)
+traffic-prefect-worker  | 05:59:42.293 | INFO    | Task run 'dq_dataset-e55' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:42.312 | INFO    | Task run 'dq_cross_dataset-a87' - cross_dataset_facts    status=missing
+traffic-prefect-worker  | 05:59:42.316 | INFO    | Task run 'dq_cross_dataset-a87' - Finished in state Completed()
+traffic-prefect-worker  | 05:59:42.401 | INFO    | Task run 'publish_gate-887' - gate dim_calendar           ratio=0.0000 -> pass
+traffic-prefect-worker  | 05:59:42.412 | INFO    | Task run 'publish_gate-887' - gate dim_camera             ratio=0.1325 -> blocked
+traffic-prefect-worker  | 05:59:42.413 | INFO    | Task run 'publish_gate-887' - gate dim_weather            ratio=0.0000 -> pass
+traffic-prefect-worker  | 05:59:42.415 | ERROR   | Task run 'publish_gate-887' - Task run failed with exception: RuntimeError('publish diblokir oleh DQ gate: dim_camera')
+traffic-prefect-worker  | Traceback (most recent call last):
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1072, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1777, in run_task_sync
+traffic-prefect-worker  |     engine.call_task_fn(txn)
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1093, in call_task_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.task.fn, parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 58, in publish_gate
+traffic-prefect-worker  |     raise RuntimeError(
+traffic-prefect-worker  | RuntimeError: publish diblokir oleh DQ gate: dim_camera
+traffic-prefect-worker  | 05:59:42.427 | ERROR   | Task run 'publish_gate-887' - Finished in state Failed('Task run encountered an exception RuntimeError: publish diblokir oleh DQ gate: dim_camera')
+traffic-prefect-worker  | 05:59:42.431 | ERROR   | Flow run 'grateful-beetle' - Encountered exception during execution: RuntimeError('publish diblokir oleh DQ gate: dim_camera')
+traffic-prefect-worker  | Traceback (most recent call last):
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 1449, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 2337, in run_flow_sync
+traffic-prefect-worker  |     engine.call_flow_fn()
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 1471, in call_flow_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.flow.fn, self.parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 74, in run_dq
+traffic-prefect-worker  |     gate = publish_gate(include_warn, max_invalid_ratio)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/tasks.py", line 1240, in __call__
+traffic-prefect-worker  |     return run_task(
+traffic-prefect-worker  |            ^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 2046, in run_task
+traffic-prefect-worker  |     return run_task_sync(**kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1780, in run_task_sync
+traffic-prefect-worker  |     return engine.state if return_type == "state" else engine.result()
+traffic-prefect-worker  |                                                        ^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 636, in result
+traffic-prefect-worker  |     raise self._raised
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1072, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1777, in run_task_sync
+traffic-prefect-worker  |     engine.call_task_fn(txn)
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1093, in call_task_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.task.fn, parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 58, in publish_gate
+traffic-prefect-worker  |     raise RuntimeError(
+traffic-prefect-worker  | RuntimeError: publish diblokir oleh DQ gate: dim_camera
+traffic-prefect-worker  | 05:59:42.987 | INFO    | Flow run 'grateful-beetle' - Finished in state Failed('Flow run encountered an exception: RuntimeError: publish diblokir oleh DQ gate: dim_camera')
+traffic-prefect-worker  | 05:59:42.989 | ERROR   | Flow run 'grateful-beetle' - Engine execution exited with unexpected exception
+traffic-prefect-worker  | Traceback (most recent call last):
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 2496, in run_flow
+traffic-prefect-worker  |     ret_val = run_flow_sync(**kwargs)
+traffic-prefect-worker  |               ^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 2339, in run_flow_sync
+traffic-prefect-worker  |     return engine.state if return_type == "state" else engine.result()
+traffic-prefect-worker  |                                                        ^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 851, in result
+traffic-prefect-worker  |     raise self._raised
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 1449, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 2337, in run_flow_sync
+traffic-prefect-worker  |     engine.call_flow_fn()
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 1471, in call_flow_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.flow.fn, self.parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 74, in run_dq
+traffic-prefect-worker  |     gate = publish_gate(include_warn, max_invalid_ratio)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/tasks.py", line 1240, in __call__
+traffic-prefect-worker  |     return run_task(
+traffic-prefect-worker  |            ^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 2046, in run_task
+traffic-prefect-worker  |     return run_task_sync(**kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1780, in run_task_sync
+traffic-prefect-worker  |     return engine.state if return_type == "state" else engine.result()
+traffic-prefect-worker  |                                                        ^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 636, in result
+traffic-prefect-worker  |     raise self._raised
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1072, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1777, in run_task_sync
+traffic-prefect-worker  |     engine.call_task_fn(txn)
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1093, in call_task_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.task.fn, parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 58, in publish_gate
+traffic-prefect-worker  |     raise RuntimeError(
+traffic-prefect-worker  | RuntimeError: publish diblokir oleh DQ gate: dim_camera
+traffic-prefect-worker  | 06:15:35.668 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '6f41c987-7d8d-43dc-afb2-4aeba715b79b'
+traffic-prefect-worker  | 06:15:36.307 | INFO    | prefect.flow_runs.worker - Flow run 'tested-ferret' submitted to infrastructure
+traffic-prefect-worker  | 06:15:38.228 | INFO    | Flow run 'tested-ferret' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 06:15:38.238 | INFO    | Flow run 'tested-ferret' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 06:15:38.262 | INFO    | Flow run 'tested-ferret' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 06:15:38.300 | INFO    | Flow run 'tested-ferret' - All deployment steps completed successfully
+traffic-prefect-worker  | 06:15:44.423 | INFO    | Flow run 'tested-ferret' - Beginning flow run 'tested-ferret' for flow 'run-dq'
+traffic-prefect-worker  | 06:15:44.437 | INFO    | Flow run 'tested-ferret' - View at http://prefect-server:4200/runs/flow-run/6f41c987-7d8d-43dc-afb2-4aeba715b79b
+traffic-prefect-worker  | 06:15:46.038 | INFO    | Task run 'dq_dataset-9ac' - dim_camera             rows=  151 err=0.0000 all=0.1325 status=pass quarantine=20
+traffic-prefect-worker  | 06:15:46.042 | INFO    | Task run 'dq_dataset-9ac' - Finished in state Completed()
+traffic-prefect-worker  | 06:15:46.287 | INFO    | Task run 'dq_dataset-44a' - dim_weather            rows=   54 err=0.0000 all=0.0000 status=pass quarantine=0
+traffic-prefect-worker  | 06:15:46.292 | INFO    | Task run 'dq_dataset-44a' - Finished in state Completed()
+traffic-prefect-worker  | 06:15:46.508 | INFO    | Task run 'dq_dataset-42d' - dim_calendar           rows=   55 err=0.0000 all=0.0000 status=pass quarantine=0
+traffic-prefect-worker  | 06:15:46.512 | INFO    | Task run 'dq_dataset-42d' - Finished in state Completed()
+traffic-prefect-worker  | 06:15:46.528 | INFO    | Task run 'dq_dataset-f19' - violation              missing (belum ada di Silver)
+traffic-prefect-worker  | 06:15:46.531 | INFO    | Task run 'dq_dataset-f19' - Finished in state Completed()
+traffic-prefect-worker  | 06:15:46.549 | INFO    | Task run 'dq_dataset-b1e' - vehicle_seen           missing (belum ada di Silver)
+traffic-prefect-worker  | 06:15:46.553 | INFO    | Task run 'dq_dataset-b1e' - Finished in state Completed()
+traffic-prefect-worker  | 06:15:46.571 | INFO    | Task run 'dq_cross_dataset-c7b' - cross_dataset_facts    status=missing
+traffic-prefect-worker  | 06:15:46.575 | INFO    | Task run 'dq_cross_dataset-c7b' - Finished in state Completed()
+traffic-prefect-worker  | 06:15:46.647 | INFO    | Task run 'publish_gate-db6' - gate dim_calendar           ratio=0.0000 -> pass
+traffic-prefect-worker  | 06:15:46.648 | INFO    | Task run 'publish_gate-db6' - gate dim_camera             ratio=0.0000 -> pass
+traffic-prefect-worker  | 06:15:46.650 | INFO    | Task run 'publish_gate-db6' - gate dim_weather            ratio=0.0000 -> pass
+traffic-prefect-worker  | 06:15:46.653 | INFO    | Task run 'publish_gate-db6' - Finished in state Completed()
+traffic-prefect-worker  | 06:15:46.655 | INFO    | Flow run 'tested-ferret' - dq selesai: dim_camera=pass, dim_weather=pass, dim_calendar=pass, violation=missing, vehicle_seen=missing, cross_dataset_facts=missing
+traffic-prefect-worker  | 06:15:46.908 | INFO    | Flow run 'tested-ferret' - Finished in state Completed()
+traffic-prefect-worker  | 06:18:32.744 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '9b70056e-dd8e-472b-99fe-64ef2b62ed2b'
+traffic-prefect-worker  | 06:18:33.181 | INFO    | prefect.flow_runs.worker - Flow run 'hypnotic-dragon' submitted to infrastructure
+traffic-prefect-worker  | 06:18:35.133 | INFO    | Flow run 'hypnotic-dragon' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 06:18:35.142 | INFO    | Flow run 'hypnotic-dragon' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 06:18:35.161 | INFO    | Flow run 'hypnotic-dragon' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 06:18:35.195 | INFO    | Flow run 'hypnotic-dragon' - All deployment steps completed successfully
+traffic-prefect-worker  | 06:18:39.807 | INFO    | Flow run 'hypnotic-dragon' - Beginning flow run 'hypnotic-dragon' for flow 'run-dq'
+traffic-prefect-worker  | 06:18:39.825 | INFO    | Flow run 'hypnotic-dragon' - View at http://prefect-server:4200/runs/flow-run/9b70056e-dd8e-472b-99fe-64ef2b62ed2b
+traffic-prefect-worker  | 06:18:41.529 | INFO    | Task run 'dq_dataset-30d' - dim_camera             rows=  151 err=0.0000 all=0.1325 status=pass quarantine=20
+traffic-prefect-worker  | 06:18:41.533 | INFO    | Task run 'dq_dataset-30d' - Finished in state Completed()
+traffic-prefect-worker  | 06:18:41.884 | INFO    | Task run 'dq_dataset-a74' - dim_weather            rows=   54 err=0.0000 all=0.0000 status=pass quarantine=0
+traffic-prefect-worker  | 06:18:41.888 | INFO    | Task run 'dq_dataset-a74' - Finished in state Completed()
+traffic-prefect-worker  | 06:18:42.200 | INFO    | Task run 'dq_dataset-93b' - dim_calendar           rows=   55 err=0.0000 all=0.0000 status=pass quarantine=0
+traffic-prefect-worker  | 06:18:42.204 | INFO    | Task run 'dq_dataset-93b' - Finished in state Completed()
+traffic-prefect-worker  | 06:18:42.226 | INFO    | Task run 'dq_dataset-116' - violation              missing (belum ada di Silver)
+traffic-prefect-worker  | 06:18:42.229 | INFO    | Task run 'dq_dataset-116' - Finished in state Completed()
+traffic-prefect-worker  | 06:18:42.245 | INFO    | Task run 'dq_dataset-e6e' - vehicle_seen           missing (belum ada di Silver)
+traffic-prefect-worker  | 06:18:42.248 | INFO    | Task run 'dq_dataset-e6e' - Finished in state Completed()
+traffic-prefect-worker  | 06:18:42.264 | INFO    | Task run 'dq_cross_dataset-129' - cross_dataset_facts    status=missing
+traffic-prefect-worker  | 06:18:42.267 | INFO    | Task run 'dq_cross_dataset-129' - Finished in state Completed()
+traffic-prefect-worker  | 06:18:42.349 | INFO    | Task run 'publish_gate-055' - gate dim_calendar           ratio=0.0000 -> pass
+traffic-prefect-worker  | 06:18:42.350 | INFO    | Task run 'publish_gate-055' - gate dim_camera             ratio=0.1325 -> blocked
+traffic-prefect-worker  | 06:18:42.351 | INFO    | Task run 'publish_gate-055' - gate dim_weather            ratio=0.0000 -> pass
+traffic-prefect-worker  | 06:18:42.351 | ERROR   | Task run 'publish_gate-055' - Task run failed with exception: RuntimeError('publish diblokir oleh DQ gate: dim_camera')
+traffic-prefect-worker  | Traceback (most recent call last):
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1072, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1777, in run_task_sync
+traffic-prefect-worker  |     engine.call_task_fn(txn)
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1093, in call_task_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.task.fn, parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 58, in publish_gate
+traffic-prefect-worker  |     raise RuntimeError(
+traffic-prefect-worker  | RuntimeError: publish diblokir oleh DQ gate: dim_camera
+traffic-prefect-worker  | 06:18:42.361 | ERROR   | Task run 'publish_gate-055' - Finished in state Failed('Task run encountered an exception RuntimeError: publish diblokir oleh DQ gate: dim_camera')
+traffic-prefect-worker  | 06:18:42.363 | ERROR   | Flow run 'hypnotic-dragon' - Encountered exception during execution: RuntimeError('publish diblokir oleh DQ gate: dim_camera')
+traffic-prefect-worker  | Traceback (most recent call last):
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 1449, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 2337, in run_flow_sync
+traffic-prefect-worker  |     engine.call_flow_fn()
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 1471, in call_flow_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.flow.fn, self.parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 74, in run_dq
+traffic-prefect-worker  |     gate = publish_gate(include_warn, max_invalid_ratio)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/tasks.py", line 1240, in __call__
+traffic-prefect-worker  |     return run_task(
+traffic-prefect-worker  |            ^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 2046, in run_task
+traffic-prefect-worker  |     return run_task_sync(**kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1780, in run_task_sync
+traffic-prefect-worker  |     return engine.state if return_type == "state" else engine.result()
+traffic-prefect-worker  |                                                        ^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 636, in result
+traffic-prefect-worker  |     raise self._raised
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1072, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1777, in run_task_sync
+traffic-prefect-worker  |     engine.call_task_fn(txn)
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1093, in call_task_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.task.fn, parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 58, in publish_gate
+traffic-prefect-worker  |     raise RuntimeError(
+traffic-prefect-worker  | RuntimeError: publish diblokir oleh DQ gate: dim_camera
+traffic-prefect-worker  | 06:18:42.780 | INFO    | Flow run 'hypnotic-dragon' - Finished in state Failed('Flow run encountered an exception: RuntimeError: publish diblokir oleh DQ gate: dim_camera')
+traffic-prefect-worker  | 06:18:42.781 | ERROR   | Flow run 'hypnotic-dragon' - Engine execution exited with unexpected exception
+traffic-prefect-worker  | Traceback (most recent call last):
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 2496, in run_flow
+traffic-prefect-worker  |     ret_val = run_flow_sync(**kwargs)
+traffic-prefect-worker  |               ^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 2339, in run_flow_sync
+traffic-prefect-worker  |     return engine.state if return_type == "state" else engine.result()
+traffic-prefect-worker  |                                                        ^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 851, in result
+traffic-prefect-worker  |     raise self._raised
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 1449, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 2337, in run_flow_sync
+traffic-prefect-worker  |     engine.call_flow_fn()
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/flow_engine.py", line 1471, in call_flow_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.flow.fn, self.parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 74, in run_dq
+traffic-prefect-worker  |     gate = publish_gate(include_warn, max_invalid_ratio)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/tasks.py", line 1240, in __call__
+traffic-prefect-worker  |     return run_task(
+traffic-prefect-worker  |            ^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 2046, in run_task
+traffic-prefect-worker  |     return run_task_sync(**kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1780, in run_task_sync
+traffic-prefect-worker  |     return engine.state if return_type == "state" else engine.result()
+traffic-prefect-worker  |                                                        ^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 636, in result
+traffic-prefect-worker  |     raise self._raised
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1072, in run_context
+traffic-prefect-worker  |     yield self
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1777, in run_task_sync
+traffic-prefect-worker  |     engine.call_task_fn(txn)
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/task_engine.py", line 1093, in call_task_fn
+traffic-prefect-worker  |     result = call_with_parameters(self.task.fn, parameters)
+traffic-prefect-worker  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/usr/local/lib/python3.12/site-packages/prefect/utilities/callables/__init__.py", line 404, in call_with_parameters
+traffic-prefect-worker  |     return fn(*args, **kwargs)
+traffic-prefect-worker  |            ^^^^^^^^^^^^^^^^^^^
+traffic-prefect-worker  |   File "/opt/app/platform/flows/run_dq.py", line 58, in publish_gate
+traffic-prefect-worker  |     raise RuntimeError(
+traffic-prefect-worker  | RuntimeError: publish diblokir oleh DQ gate: dim_camera

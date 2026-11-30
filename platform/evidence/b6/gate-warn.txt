@@ -1,0 +1,4 @@
+﻿dim_calendar           ratio=0.0000 (mode=all) -> PASS
+dim_camera             ratio=0.1325 (mode=all) -> BLOCKED
+dim_weather            ratio=0.0000 (mode=all) -> PASS
+PUBLISH DIBLOKIR: dim_camera melewati 5.00%

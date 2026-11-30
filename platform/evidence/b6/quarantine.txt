@@ -1,0 +1,7 @@
+﻿quarantine_dim_camera rows=20
+camera_id         _rule _severity   _dataset                      _checked_at                              _run_id
+  JGJ-171 adm4_coverage      warn dim_camera 2026-11-30T06:18:41.154618+00:00 9b70056e-dd8e-472b-99fe-64ef2b62ed2b
+  JGJ-207 adm4_coverage      warn dim_camera 2026-11-30T06:18:41.154618+00:00 9b70056e-dd8e-472b-99fe-64ef2b62ed2b
+  JGJ-246 adm4_coverage      warn dim_camera 2026-11-30T06:18:41.154618+00:00 9b70056e-dd8e-472b-99fe-64ef2b62ed2b
+  JGJ-360 adm4_coverage      warn dim_camera 2026-11-30T06:18:41.154618+00:00 9b70056e-dd8e-472b-99fe-64ef2b62ed2b
+  JGJ-361 adm4_coverage      warn dim_camera 2026-11-30T06:18:41.154618+00:00 9b70056e-dd8e-472b-99fe-64ef2b62ed2b

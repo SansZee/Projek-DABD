@@ -16,12 +16,14 @@ RUN set -eux; \
       com/amazonaws/aws-java-sdk-bundle/1.12.262/aws-java-sdk-bundle-1.12.262.jar \
       org/apache/kafka/kafka-clients/3.4.1/kafka-clients-3.4.1.jar \
       org/apache/commons/commons-pool2/2.11.1/commons-pool2-2.11.1.jar \
+      org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar \
     ; do \
       curl -fsSLO "$MAVEN/$path"; \
     done; \
     ls -lh delta-spark_2.12-3.2.0.jar spark-sql-kafka-0-10_2.12-3.5.1.jar hadoop-aws-3.3.4.jar
 
-RUN pip install --no-cache-dir --no-deps delta-spark==3.2.0
+RUN pip install --no-cache-dir --no-deps delta-spark==3.2.0 \
+    && pip install --no-cache-dir 'psycopg[binary]>=3.2,<4'
 
 USER spark
 WORKDIR /opt/app

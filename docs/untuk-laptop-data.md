@@ -55,6 +55,7 @@ Job:
 scripts/run_bronze.sh --once    # Kafka -> s3a://traffic/bronze
 scripts/run_silver.sh --once    # Bronze -> Silver + DLQ
 scripts/run_gold.sh             # Silver + dim_* -> Gold (MERGE, aman rerun)
+scripts/run_publish.sh          # Gold -> Postgres mart (upsert idempoten)
 ```
 
 Gold A6 aktif: `fact_vehicle_pass`, `fact_violation`, `agg_traffic_15m`,
@@ -66,7 +67,11 @@ Untuk menguji tanpa menulis:
 
 ```bash
 scripts/run_gold.sh --dry-run
+scripts/run_publish.sh --dry-run
 ```
+
+Publish memakai role `svc_etl`; isi `SVC_ETL_PASSWORD` di `.env`. Mart Postgres
+(`mart.mart_*`) sudah diterapkan lewat `platform/migrations/001_d1_marts_roles.sql`.
 
 Cek isi:
 

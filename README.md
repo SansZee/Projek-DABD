@@ -123,6 +123,7 @@ scripts/run_bronze.sh --once    # Kafka -> s3a://traffic/bronze
 scripts/run_silver.sh --once    # Bronze -> Silver + DLQ
 scripts/import_dimensions.sh    # mirror dimensi B4 dari MinIO Kayla (butuh env read-only)
 scripts/run_gold.sh             # Silver + dim_* -> Gold (MERGE, aman rerun)
+scripts/run_publish.sh          # Gold -> Postgres mart (upsert idempoten)
 scripts/spark_inspect.sh --path s3a://traffic/bronze --group topic
 scripts/spark_inspect.sh --path s3a://traffic/gold/agg_traffic_15m --group camera_id
 ```
@@ -131,6 +132,10 @@ Gold A6: `fact_vehicle_pass`, `fact_violation`, `agg_traffic_15m`,
 `agg_violation_hourly`, dan `features_camera_hourly`. Join cuaca hanya tersedia
 untuk waktu yang tercakup prakiraan BMKG; replay historis yang lebih tua tetap
 disimpan dengan `weather_missing=true`.
+
+A7 mempublikasikan mart ke Postgres (`mart.mart_traffic_hourly`,
+`mart_violation_hourly`, `mart_camera_daily`, `mart_freshness`) memakai role
+`svc_etl`. Isi `SVC_ETL_PASSWORD` di `.env` sebelum menjalankan publish.
 
 Untuk laptop data — alamat internal (`kafka:29092`, `minio:9000`), firewall, dan
 aturan lain — baca [`docs/untuk-laptop-data.md`](docs/untuk-laptop-data.md).

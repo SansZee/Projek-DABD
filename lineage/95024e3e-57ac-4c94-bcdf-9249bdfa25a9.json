@@ -1,0 +1,39 @@
+{
+  "run_id": "95024e3e-57ac-4c94-bcdf-9249bdfa25a9",
+  "flow": "run_dq",
+  "status": "success",
+  "started_at": "2026-11-30T07:10:42.264720+00:00",
+  "ended_at": "2026-11-30T07:10:43.320852+00:00",
+  "rows_in": 260,
+  "rows_out": 26,
+  "inputs": [
+    {
+      "dataset": "dim_camera",
+      "rows": 151
+    },
+    {
+      "dataset": "dim_weather",
+      "rows": 54
+    },
+    {
+      "dataset": "dim_calendar",
+      "rows": 55
+    }
+  ],
+  "outputs": [
+    {
+      "dataset": "silver/dq_report",
+      "rows": 6
+    },
+    {
+      "dataset": "silver/quarantine_dim_camera",
+      "rows": 20
+    }
+  ],
+  "params": {
+    "include_warn": false,
+    "max_invalid_ratio": 0.05
+  },
+  "error": null,
+  "git_commit": "e27a9ae"
+}

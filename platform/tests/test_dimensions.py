@@ -1,14 +1,21 @@
 import json
 
 from traffic_platform.config import PLATFORM_DIR
+from traffic_platform import dimensions
 from traffic_platform.dimensions import (
     adm4_from_kelurahan,
     calendar_date_keys,
     calendar_rows,
     camera_rows,
+    in_range,
+    latest_manifests,
+    parse_range,
+    plan_backfill,
     stream_slug,
     weather_rows,
 )
+
+import pytest
 
 B1 = PLATFORM_DIR / "evidence" / "b1"
 
@@ -63,4 +70,59 @@ def test_helpers():
     assert adm4_from_kelurahan("3471121003") == "34.71.12.1003"
     assert adm4_from_kelurahan("123") is None
     assert stream_slug("https://x/atcs/ATCS_jogokaryan.stream/playlist.m3u8") == "ATCS_jogokaryan"
+    assert (
+        stream_slug("https://x/malioboro/Malioboro_1_Selatan_Teteg.stream/playlist.m3u8")
+        == "Malioboro_1_Selatan_Teteg"
+    )
     assert stream_slug(None) is None
+
+
+def test_in_range_inclusive():
+    assert in_range("2026-11-30", "2026-11-01", "2026-12-31")
+    assert in_range("2026-11-01", "2026-11-01", "2026-12-31")
+    assert in_range("2026-11-30", None, None)
+    assert not in_range("2026-10-31", "2026-11-01", "2026-12-31")
+    assert not in_range("2027-01-01", "2026-11-01", "2026-12-31")
+
+
+def test_parse_range_validates_order_and_format():
+    assert parse_range("2026-11-01", "2026-12-31") == ("2026-11-01", "2026-12-31")
+    with pytest.raises(ValueError):
+        parse_range("2026-12-31", "2026-11-01")
+    with pytest.raises(ValueError):
+        parse_range("2026-13-01", "2026-12-31")
+
+
+def _manifest(partition, batch_date, batch_id, rows=1):
+    return {
+        "partition": partition,
+        "batch_date": batch_date,
+        "ingest_time": f"{batch_date}T00:00:00Z",
+        "batch_id": batch_id,
+        "row_count": rows,
+    }
+
+
+def test_latest_manifests_picks_latest_per_partition_and_filters(monkeypatch):
+    snapshots = [
+        _manifest("", "2026-11-29", "old"),
+        _manifest("", "2026-11-30", "new"),
+        _manifest("adm4=A", "2026-11-30", "weather-a"),
+        _manifest("adm4=B", "2026-10-01", "weather-b-old"),
+    ]
+    monkeypatch.setattr(dimensions, "list_snapshots", lambda _s, _src: snapshots)
+
+    result = latest_manifests(None, "registry")
+    assert [item["batch_id"] for item in result] == ["new", "weather-a", "weather-b-old"]
+
+    ranged = latest_manifests(None, "registry", "2026-11-01", "2026-11-30")
+    assert {item["batch_id"] for item in ranged} == {"new", "weather-a"}
+
+
+def test_plan_backfill_shape(monkeypatch):
+    snapshots = [(_manifest("", "2026-11-30", "batch-1", 151), {})]
+    monkeypatch.setattr(dimensions, "latest_snapshots", lambda *args, **kwargs: snapshots)
+    plan = plan_backfill(None, "2026-11-01", "2026-12-31")
+    assert set(plan) == {"registry", "weather", "calendar"}
+    assert plan["registry"][0]["batch_id"] == "batch-1"
+    assert plan["registry"][0]["batch_date"] == "2026-11-30"

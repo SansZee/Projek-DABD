@@ -1,0 +1,6 @@
+﻿run_id   flow                 status       in    out  started
+16525711 build_dimensions     success     261    260  2026-11-30T07:10:06.685715+00:00
+95024e3e run_dq               success     260     26  2026-11-30T07:10:42.264720+00:00
+2cc612b9 ingest_batch         success     264    264  2026-11-30T07:15:53.583353+00:00
+73113c10 build_dimensions     success     264    318  2026-11-30T07:16:21.893579+00:00
+c6a66ed6 backup_minio         success     128    128  2026-11-30T07:24:03.673529+00:00

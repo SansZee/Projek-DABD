@@ -1,0 +1,25 @@
+﻿
+traffic-prefect-worker  | 07:23:57.267 | INFO    | prefect.flow_runs.worker - Flow run 'pristine-pudu' submitted to 
+infrastructure
+traffic-prefect-worker  | 07:23:59.244 | INFO    | Flow run 'pristine-pudu' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 07:23:59.253 | INFO    | Flow run 'pristine-pudu' - Executing deployment step: 
+set_working_directory
+traffic-prefect-worker  | 07:23:59.273 | INFO    | Flow run 'pristine-pudu' - Deployment step 'set_working_directory' 
+completed successfully
+traffic-prefect-worker  | 07:23:59.321 | INFO    | Flow run 'pristine-pudu' - All deployment steps completed 
+successfully
+traffic-prefect-worker  | 07:24:03.661 | INFO    | Flow run 'pristine-pudu' - Beginning flow run 'pristine-pudu' for 
+flow 'backup-minio'
+traffic-prefect-worker  | 07:24:03.671 | INFO    | Flow run 'pristine-pudu' - View at 
+http://prefect-server:4200/runs/flow-run/c6a66ed6-958a-4a5a-a45e-0011c4244901
+traffic-prefect-worker  | 07:24:06.746 | INFO    | Task run 'backup_task-ba4' - backup traffic -> traffic-backup: 128 
+objek, 806263 byte
+traffic-prefect-worker  | 07:24:06.749 | INFO    | Task run 'backup_task-ba4' - Finished in state Completed()
+traffic-prefect-worker  | 07:24:09.079 | INFO    | Task run 'restore_task-d10' - restore -> traffic-restore: 128 
+objek, verified=True, mismatch=0
+traffic-prefect-worker  | 07:24:09.084 | INFO    | Task run 'restore_task-d10' - Finished in state Completed()
+traffic-prefect-worker  | 07:24:09.613 | INFO    | Flow run 'pristine-pudu' - backup+restore selesai: 128 objek, 
+verified=True
+traffic-prefect-worker  | 07:24:09.785 | INFO    | Flow run 'pristine-pudu' - Finished in state Completed()
+
+

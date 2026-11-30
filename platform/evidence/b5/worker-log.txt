@@ -1,0 +1,100 @@
+﻿traffic-prefect-worker  | Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' started!
+traffic-prefect-worker  | 17:50:03.909 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run 'abdde91f-2470-4850-b2be-30865e358aac'
+traffic-prefect-worker  | 17:50:04.183 | INFO    | prefect.flow_runs.worker - Flow run 'spectacular-swan' submitted to infrastructure
+traffic-prefect-worker  | 17:50:05.983 | INFO    | Flow run 'spectacular-swan' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:50:05.991 | INFO    | Flow run 'spectacular-swan' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:50:06.008 | INFO    | Flow run 'spectacular-swan' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:50:06.032 | INFO    | Flow run 'spectacular-swan' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:50:09.823 | INFO    | Flow run 'spectacular-swan' - Beginning flow run 'spectacular-swan' for flow 'build-dimensions'
+traffic-prefect-worker  | 17:50:09.831 | INFO    | Flow run 'spectacular-swan' - View at http://prefect-server:4200/runs/flow-run/abdde91f-2470-4850-b2be-30865e358aac
+traffic-prefect-worker  | 17:50:10.953 | INFO    | Task run 'build_camera_task-c6e' - dim_camera    rows=  151 status=created
+traffic-prefect-worker  | 17:50:10.957 | INFO    | Task run 'build_camera_task-c6e' - Finished in state Completed()
+traffic-prefect-worker  | 17:50:11.174 | INFO    | Task run 'build_weather_task-4f3' - dim_weather   rows=   54 status=created
+traffic-prefect-worker  | 17:50:11.178 | INFO    | Task run 'build_weather_task-4f3' - Finished in state Completed()
+traffic-prefect-worker  | 17:50:11.298 | INFO    | Task run 'build_calendar_task-a7d' - dim_calendar  rows=   55 status=created
+traffic-prefect-worker  | 17:50:11.301 | INFO    | Task run 'build_calendar_task-a7d' - Finished in state Completed()
+traffic-prefect-worker  | 17:50:11.302 | INFO    | Flow run 'spectacular-swan' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 17:50:11.347 | INFO    | Flow run 'spectacular-swan' - Finished in state Completed()
+traffic-prefect-worker  | 17:51:45.346 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '14c9d647-2b5a-44e3-b6e8-2fb9ffc1d4fa'
+traffic-prefect-worker  | 17:51:45.575 | INFO    | prefect.flow_runs.worker - Flow run 'olivine-quokka' submitted to infrastructure
+traffic-prefect-worker  | 17:51:47.195 | INFO    | Flow run 'olivine-quokka' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:51:47.203 | INFO    | Flow run 'olivine-quokka' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:51:47.224 | INFO    | Flow run 'olivine-quokka' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:51:47.251 | INFO    | Flow run 'olivine-quokka' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:51:51.575 | INFO    | Flow run 'olivine-quokka' - Beginning flow run 'olivine-quokka' for flow 'build-dimensions'
+traffic-prefect-worker  | 17:51:51.585 | INFO    | Flow run 'olivine-quokka' - View at http://prefect-server:4200/runs/flow-run/14c9d647-2b5a-44e3-b6e8-2fb9ffc1d4fa
+traffic-prefect-worker  | 17:51:52.129 | INFO    | Task run 'build_camera_task-66c' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 17:51:52.133 | INFO    | Task run 'build_camera_task-66c' - Finished in state Completed()
+traffic-prefect-worker  | 17:51:52.322 | INFO    | Task run 'build_weather_task-e36' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 17:51:52.326 | INFO    | Task run 'build_weather_task-e36' - Finished in state Completed()
+traffic-prefect-worker  | 17:51:52.446 | INFO    | Task run 'build_calendar_task-4ec' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 17:51:52.450 | INFO    | Task run 'build_calendar_task-4ec' - Finished in state Completed()
+traffic-prefect-worker  | 17:51:52.451 | INFO    | Flow run 'olivine-quokka' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 17:51:52.490 | INFO    | Flow run 'olivine-quokka' - Finished in state Completed()
+traffic-prefect-worker  | 17:53:52.749 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run 'c63b4b0e-8d66-4b79-a88a-5bc4a141ab6f'
+traffic-prefect-worker  | 17:53:53.032 | INFO    | prefect.flow_runs.worker - Flow run 'loyal-teal' submitted to infrastructure
+traffic-prefect-worker  | 17:53:54.740 | INFO    | Flow run 'loyal-teal' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 17:53:54.747 | INFO    | Flow run 'loyal-teal' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 17:53:54.763 | INFO    | Flow run 'loyal-teal' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 17:53:54.789 | INFO    | Flow run 'loyal-teal' - All deployment steps completed successfully
+traffic-prefect-worker  | 17:53:42.263 | INFO    | Flow run 'loyal-teal' - Beginning flow run 'loyal-teal' for flow 'build-dimensions'
+traffic-prefect-worker  | 17:53:42.271 | INFO    | Flow run 'loyal-teal' - View at http://prefect-server:4200/runs/flow-run/c63b4b0e-8d66-4b79-a88a-5bc4a141ab6f
+traffic-prefect-worker  | 17:53:42.897 | INFO    | Task run 'build_camera_task-c14' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 17:53:42.901 | INFO    | Task run 'build_camera_task-c14' - Finished in state Completed()
+traffic-prefect-worker  | 17:53:43.064 | INFO    | Task run 'build_weather_task-1d3' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 17:53:43.068 | INFO    | Task run 'build_weather_task-1d3' - Finished in state Completed()
+traffic-prefect-worker  | 17:53:43.196 | INFO    | Task run 'build_calendar_task-ad0' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 17:53:43.200 | INFO    | Task run 'build_calendar_task-ad0' - Finished in state Completed()
+traffic-prefect-worker  | 17:53:43.202 | INFO    | Flow run 'loyal-teal' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 17:53:43.240 | INFO    | Flow run 'loyal-teal' - Finished in state Completed()
+traffic-prefect-worker  | 05:37:40.495 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '38e020cb-8538-42d4-a72d-59c4b07d87db'
+traffic-prefect-worker  | 05:37:42.541 | INFO    | prefect.flow_runs.worker - Flow run 'awesome-lizard' submitted to infrastructure
+traffic-prefect-worker  | 05:37:44.924 | INFO    | Flow run 'awesome-lizard' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 05:37:44.936 | INFO    | Flow run 'awesome-lizard' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 05:37:44.961 | INFO    | Flow run 'awesome-lizard' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 05:37:45.023 | INFO    | Flow run 'awesome-lizard' - All deployment steps completed successfully
+traffic-prefect-worker  | 05:37:49.485 | INFO    | Flow run 'awesome-lizard' - Beginning flow run 'awesome-lizard' for flow 'backfill-dimensions'
+traffic-prefect-worker  | 05:37:49.495 | INFO    | Flow run 'awesome-lizard' - View at http://prefect-server:4200/runs/flow-run/38e020cb-8538-42d4-a72d-59c4b07d87db
+traffic-prefect-worker  | 05:37:49.497 | INFO    | Flow run 'awesome-lizard' - backfill dimensi Silver 2026-11-01 .. 2026-12-31
+traffic-prefect-worker  | 05:37:51.615 | INFO    | Task run 'backfill_camera-253' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 05:37:51.620 | INFO    | Task run 'backfill_camera-253' - Finished in state Completed()
+traffic-prefect-worker  | 05:37:51.905 | INFO    | Task run 'backfill_weather-9e1' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 05:37:51.909 | INFO    | Task run 'backfill_weather-9e1' - Finished in state Completed()
+traffic-prefect-worker  | 05:37:52.106 | INFO    | Task run 'backfill_calendar-acc' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 05:37:52.110 | INFO    | Task run 'backfill_calendar-acc' - Finished in state Completed()
+traffic-prefect-worker  | 05:37:52.111 | INFO    | Flow run 'awesome-lizard' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 05:37:52.168 | INFO    | Flow run 'awesome-lizard' - Finished in state Completed()
+traffic-prefect-worker  | 05:41:37.408 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '4419df46-2f03-49af-a554-8132b5773bc5'
+traffic-prefect-worker  | 05:41:37.932 | INFO    | prefect.flow_runs.worker - Flow run 'reasonable-carp' submitted to infrastructure
+traffic-prefect-worker  | 05:41:39.855 | INFO    | Flow run 'reasonable-carp' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 05:41:39.864 | INFO    | Flow run 'reasonable-carp' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 05:41:39.884 | INFO    | Flow run 'reasonable-carp' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 05:41:39.924 | INFO    | Flow run 'reasonable-carp' - All deployment steps completed successfully
+traffic-prefect-worker  | 05:41:44.407 | INFO    | Flow run 'reasonable-carp' - Beginning flow run 'reasonable-carp' for flow 'backfill-dimensions'
+traffic-prefect-worker  | 05:41:44.417 | INFO    | Flow run 'reasonable-carp' - View at http://prefect-server:4200/runs/flow-run/4419df46-2f03-49af-a554-8132b5773bc5
+traffic-prefect-worker  | 05:41:44.419 | INFO    | Flow run 'reasonable-carp' - backfill dimensi Silver 2026-11-01 .. 2026-12-31
+traffic-prefect-worker  | 05:41:46.018 | INFO    | Task run 'backfill_camera-103' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 05:41:46.022 | INFO    | Task run 'backfill_camera-103' - Finished in state Completed()
+traffic-prefect-worker  | 05:41:46.217 | INFO    | Task run 'backfill_weather-e70' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 05:41:46.222 | INFO    | Task run 'backfill_weather-e70' - Finished in state Completed()
+traffic-prefect-worker  | 05:41:46.377 | INFO    | Task run 'backfill_calendar-bb0' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 05:41:46.381 | INFO    | Task run 'backfill_calendar-bb0' - Finished in state Completed()
+traffic-prefect-worker  | 05:41:46.383 | INFO    | Flow run 'reasonable-carp' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 05:41:46.568 | INFO    | Flow run 'reasonable-carp' - Finished in state Completed()
+traffic-prefect-worker  | 05:43:08.132 | INFO    | prefect.flow_runs.worker - Worker 'ProcessWorker ee076b0c-718d-437b-9f8d-8165c2d30a03' submitting flow run '3a72abce-3fce-4a4d-8ac7-83dc723dffe1'
+traffic-prefect-worker  | 05:43:08.537 | INFO    | prefect.flow_runs.worker - Flow run 'succinct-chimpanzee' submitted to infrastructure
+traffic-prefect-worker  | 05:43:10.387 | INFO    | Flow run 'succinct-chimpanzee' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 05:43:10.395 | INFO    | Flow run 'succinct-chimpanzee' - Executing deployment step: set_working_directory
+traffic-prefect-worker  | 05:43:10.419 | INFO    | Flow run 'succinct-chimpanzee' - Deployment step 'set_working_directory' completed successfully
+traffic-prefect-worker  | 05:43:10.459 | INFO    | Flow run 'succinct-chimpanzee' - All deployment steps completed successfully
+traffic-prefect-worker  | 05:43:14.253 | INFO    | Flow run 'succinct-chimpanzee' - Beginning flow run 'succinct-chimpanzee' for flow 'backfill-dimensions'
+traffic-prefect-worker  | 05:43:14.262 | INFO    | Flow run 'succinct-chimpanzee' - View at http://prefect-server:4200/runs/flow-run/3a72abce-3fce-4a4d-8ac7-83dc723dffe1
+traffic-prefect-worker  | 05:43:14.265 | INFO    | Flow run 'succinct-chimpanzee' - backfill dimensi Silver 2026-11-01 .. 2026-12-31
+traffic-prefect-worker  | 05:43:14.861 | INFO    | Task run 'backfill_camera-837' - dim_camera    rows=  151 status=merged
+traffic-prefect-worker  | 05:43:14.866 | INFO    | Task run 'backfill_camera-837' - Finished in state Completed()
+traffic-prefect-worker  | 05:43:15.112 | INFO    | Task run 'backfill_weather-185' - dim_weather   rows=   54 status=merged
+traffic-prefect-worker  | 05:43:15.116 | INFO    | Task run 'backfill_weather-185' - Finished in state Completed()
+traffic-prefect-worker  | 05:43:15.280 | INFO    | Task run 'backfill_calendar-db5' - dim_calendar  rows=   55 status=merged
+traffic-prefect-worker  | 05:43:15.284 | INFO    | Task run 'backfill_calendar-db5' - Finished in state Completed()
+traffic-prefect-worker  | 05:43:15.285 | INFO    | Flow run 'succinct-chimpanzee' - selesai: dim_camera=151, dim_weather=54, dim_calendar=55
+traffic-prefect-worker  | 05:43:15.329 | INFO    | Flow run 'succinct-chimpanzee' - Finished in state Completed()

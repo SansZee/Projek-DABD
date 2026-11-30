@@ -15,9 +15,11 @@ dan menambah baris baru; tidak menggandakan.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
+from datetime import date as date_type
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -99,12 +101,29 @@ def adm4_from_kelurahan(kelurahan_id) -> str | None:
 
 
 def stream_slug(link: str | None) -> str | None:
-    match = re.search(r"/atcs/([^/]+)\.stream", link or "")
+    match = re.search(r"/([^/]+)\.stream", link or "")
     return match.group(1) if match else None
 
 
 def _stamp() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def in_range(batch_date: str, start: str | None, end: str | None) -> bool:
+    if start and batch_date < start:
+        return False
+    if end and batch_date > end:
+        return False
+    return True
+
+
+def parse_range(start: str, end: str) -> tuple[str, str]:
+    """Validasi `YYYY-MM-DD` dan urutannya."""
+    first = date_type.fromisoformat(start).isoformat()
+    last = date_type.fromisoformat(end).isoformat()
+    if first > last:
+        raise ValueError(f"start {first} > end {last}")
+    return first, last
 
 
 def camera_rows(payload: list[dict], batch_id: str, updated_at: str) -> pd.DataFrame:
@@ -200,10 +219,17 @@ def calendar_rows(payload: dict, batch_id: str, updated_at: str) -> pd.DataFrame
     return frame
 
 
-def latest_snapshots(settings: Settings, source: str) -> list[tuple[dict, dict]]:
-    """Ambil manifest terbaru per partisi, lalu payload-nya."""
+def latest_manifests(
+    settings: Settings,
+    source: str,
+    start: str | None = None,
+    end: str | None = None,
+) -> list[dict]:
+    """Manifest terbaru per partisi dalam rentang, tanpa mengunduh payload."""
     best: dict[str, dict] = {}
     for snapshot in list_snapshots(settings, source):
+        if not in_range(snapshot["batch_date"], start, end):
+            continue
         key = snapshot.get("partition") or ""
         current = best.get(key)
         if current is None or (snapshot["batch_date"], snapshot["ingest_time"]) > (
@@ -211,11 +237,19 @@ def latest_snapshots(settings: Settings, source: str) -> list[tuple[dict, dict]]
             current["ingest_time"],
         ):
             best[key] = snapshot
+    return [best[key] for key in sorted(best)]
 
+
+def latest_snapshots(
+    settings: Settings,
+    source: str,
+    start: str | None = None,
+    end: str | None = None,
+) -> list[tuple[dict, dict]]:
+    """Ambil manifest terbaru per partisi dalam rentang tanggal, lalu payload-nya."""
     client = s3_client(settings)
     out = []
-    for key in sorted(best):
-        snapshot = best[key]
+    for snapshot in latest_manifests(settings, source, start, end):
         body = client.get_object(
             Bucket=settings.minio_bucket, Key=snapshot["payload_key"]
         )["Body"].read()
@@ -249,11 +283,20 @@ def upsert(settings: Settings, dataset: str, frame: pd.DataFrame, predicate: str
         created = False
 
     rows = DeltaTable(uri, storage_options=options).to_pyarrow_table().num_rows
-    return {"dataset": dataset, "rows": rows, "created": created, "skipped": False}
+    version = DeltaTable(uri, storage_options=options).version()
+    return {
+        "dataset": dataset,
+        "rows": rows,
+        "created": created,
+        "skipped": False,
+        "version": version,
+    }
 
 
-def build_camera(settings: Settings) -> dict:
-    snapshots = latest_snapshots(settings, "registry")
+def build_camera(
+    settings: Settings, start: str | None = None, end: str | None = None
+) -> dict:
+    snapshots = latest_snapshots(settings, "registry", start, end)
     if not snapshots:
         return {"dataset": "dim_camera", "rows": 0, "created": False, "skipped": True}
     snapshot, payload = snapshots[-1]
@@ -261,8 +304,10 @@ def build_camera(settings: Settings) -> dict:
     return upsert(settings, "dim_camera", frame, "target.camera_id = source.camera_id")
 
 
-def build_weather(settings: Settings) -> dict:
-    snapshots = latest_snapshots(settings, "weather")
+def build_weather(
+    settings: Settings, start: str | None = None, end: str | None = None
+) -> dict:
+    snapshots = latest_snapshots(settings, "weather", start, end)
     if not snapshots:
         return {"dataset": "dim_weather", "rows": 0, "created": False, "skipped": True}
     frame = weather_rows(snapshots)
@@ -274,8 +319,10 @@ def build_weather(settings: Settings) -> dict:
     )
 
 
-def build_calendar(settings: Settings) -> dict:
-    snapshots = latest_snapshots(settings, "calendar")
+def build_calendar(
+    settings: Settings, start: str | None = None, end: str | None = None
+) -> dict:
+    snapshots = latest_snapshots(settings, "calendar", start, end)
     if not snapshots:
         return {"dataset": "dim_calendar", "rows": 0, "created": False, "skipped": True}
     snapshot, payload = snapshots[-1]
@@ -283,20 +330,73 @@ def build_calendar(settings: Settings) -> dict:
     return upsert(settings, "dim_calendar", frame, "target.date = source.date")
 
 
-def build_all(settings: Settings) -> dict:
+def build_all(
+    settings: Settings, start: str | None = None, end: str | None = None
+) -> dict:
     return {
-        "dim_camera": build_camera(settings),
-        "dim_weather": build_weather(settings),
-        "dim_calendar": build_calendar(settings),
+        "dim_camera": build_camera(settings, start, end),
+        "dim_weather": build_weather(settings, start, end),
+        "dim_calendar": build_calendar(settings, start, end),
     }
+
+
+KEY_COLUMNS = {
+    "dim_camera": ["camera_id"],
+    "dim_weather": ["adm4", "local_datetime"],
+    "dim_calendar": ["date"],
+}
+
+
+def fingerprint(settings: Settings, dataset: str) -> dict:
+    """Hash isi tabel (baris diurut natural key) untuk bukti kesamaan semantik."""
+    uri = delta_uri(settings, "silver", dataset)
+    options = storage_options(settings)
+    if not DeltaTable.is_deltatable(uri, storage_options=options):
+        return {"dataset": dataset, "exists": False}
+    frame = DeltaTable(uri, storage_options=options).to_pyarrow_table().to_pandas()
+    frame = frame.sort_values(KEY_COLUMNS[dataset]).reset_index(drop=True)
+    digest = hashlib.sha256(frame.to_csv(index=False).encode("utf-8")).hexdigest()
+    return {
+        "dataset": dataset,
+        "exists": True,
+        "rows": len(frame),
+        "sha256": digest,
+    }
+
+
+def plan_backfill(settings: Settings, start: str, end: str) -> dict:
+    plan = {}
+    for source in ("registry", "weather", "calendar"):
+        plan[source] = [
+            {
+                "partition": snapshot.get("partition") or "",
+                "batch_date": snapshot["batch_date"],
+                "batch_id": snapshot["batch_id"],
+                "row_count": snapshot["row_count"],
+            }
+            for snapshot, _ in latest_snapshots(settings, source, start, end)
+        ]
+    return plan
 
 
 def main_build(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Bangun dimensi Silver dari Bronze")
+    ap.add_argument("--start", help="YYYY-MM-DD (opsional)")
+    ap.add_argument("--end", help="YYYY-MM-DD (opsional)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
-    result = build_all(Settings.from_env())
+    start, end = (None, None)
+    if args.start or args.end:
+        if not (args.start and args.end):
+            ap.error("--start dan --end harus dipakai bersamaan")
+        try:
+            start, end = parse_range(args.start, args.end)
+        except ValueError as exc:
+            print(f"rentang tidak valid: {exc}", file=sys.stderr)
+            return 2
+
+    result = build_all(Settings.from_env(), start, end)
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0
@@ -310,6 +410,7 @@ def main_build(argv=None) -> int:
 def main_list(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Lihat isi dimensi Silver")
     ap.add_argument("--head", type=int, default=0, help="cetak N baris pertama")
+    ap.add_argument("--fingerprint", action="store_true", help="hash isi tabel")
     args = ap.parse_args(argv)
 
     settings = Settings.from_env()
@@ -321,9 +422,61 @@ def main_list(argv=None) -> int:
             continue
         table = DeltaTable(uri, storage_options=options)
         arrow = table.to_pyarrow_table()
-        print(f"{dataset:13} rows={arrow.num_rows} cols={arrow.num_columns} version={table.version()}")
+        line = f"{dataset:13} rows={arrow.num_rows} cols={arrow.num_columns} version={table.version()}"
+        if args.fingerprint:
+            info = fingerprint(settings, dataset)
+            line += f" sha256={info['sha256'][:16]}"
+        print(line)
         if args.head:
             print(arrow.slice(0, args.head).to_pandas().to_string(index=False))
+    return 0
+
+
+def main_backfill(argv=None) -> int:
+    ap = argparse.ArgumentParser(
+        description="Backfill dimensi Silver untuk --start..--end dari snapshot Bronze"
+    )
+    ap.add_argument("--start", required=True, help="YYYY-MM-DD")
+    ap.add_argument("--end", required=True, help="YYYY-MM-DD")
+    ap.add_argument("--dry-run", action="store_true", help="hanya tampilkan snapshot yang masuk rentang")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(argv)
+
+    try:
+        start, end = parse_range(args.start, args.end)
+    except ValueError as exc:
+        print(f"rentang tidak valid: {exc}", file=sys.stderr)
+        return 2
+
+    settings = Settings.from_env()
+    if args.dry_run:
+        plan = plan_backfill(settings, start, end)
+        if args.json:
+            print(json.dumps(plan, indent=2, ensure_ascii=False))
+            return 0
+        for source, items in plan.items():
+            print(f"{source}: {len(items)} snapshot dalam rentang")
+            for item in items:
+                print(
+                    f"  {item['batch_date']} {item['partition']:20} "
+                    f"rows={item['row_count']:>4} {item['batch_id'][:12]}"
+                )
+        return 0
+
+    result = build_all(settings, start, end)
+    if args.json:
+        print(
+            json.dumps(
+                {"range": {"start": start, "end": end}, "datasets": result},
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        return 0
+    print(f"backfill {start} .. {end}")
+    for name, info in result.items():
+        status = "created" if info["created"] else ("skipped" if info["skipped"] else "merged")
+        print(f"{name:13} {info['rows']:6}  {status}")
     return 0
 
 

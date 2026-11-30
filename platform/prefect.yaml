@@ -19,3 +19,21 @@ deployments:
     work_pool:
       name: default
       job_variables: {}
+  - name: backfill-dimensions
+    description: "B5: backfill dimensi Silver untuk rentang start..end dari Bronze."
+    entrypoint: flows/backfill_dimensions.py:backfill_dimensions
+    work_pool:
+      name: default
+      job_variables: {}
+  - name: run-dq
+    description: "B6: DQ report + quarantine + gate publish."
+    entrypoint: flows/run_dq.py:run_dq
+    work_pool:
+      name: default
+      job_variables: {}
+  - name: backup-minio
+    description: "B8: backup MinIO + restore drill + verifikasi sha256."
+    entrypoint: flows/backup_minio.py:backup_minio
+    work_pool:
+      name: default
+      job_variables: {}

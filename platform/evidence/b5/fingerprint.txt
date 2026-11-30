@@ -1,0 +1,3 @@
+﻿dim_camera    rows=151 cols=16 version=7 sha256=f6fb7e94fc166544
+dim_weather   rows=54 cols=16 version=7 sha256=6ce9133e44f88394
+dim_calendar  rows=55 cols=6 version=7 sha256=05e6ce290cfb5989

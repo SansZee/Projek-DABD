@@ -1,0 +1,35 @@
+{
+  "run_id": "c6a66ed6-958a-4a5a-a45e-0011c4244901",
+  "flow": "backup_minio",
+  "status": "success",
+  "started_at": "2026-11-30T07:24:03.673529+00:00",
+  "ended_at": "2026-11-30T07:24:09.087867+00:00",
+  "rows_in": 128,
+  "rows_out": 128,
+  "inputs": [
+    {
+      "dataset": "minio/traffic",
+      "objects": 128,
+      "bytes": 806263
+    }
+  ],
+  "outputs": [
+    {
+      "dataset": "minio/traffic-backup",
+      "objects": 128,
+      "manifest": "/opt/app/platform/evidence/b8/backup-20261130T072404Z.json"
+    },
+    {
+      "dataset": "minio/traffic-restore",
+      "objects": 128,
+      "verified": true,
+      "report": "/opt/app/platform/evidence/b8/restore-20261130T072409Z.json"
+    }
+  ],
+  "params": {
+    "backup_bucket": "traffic-backup",
+    "restore_bucket": "traffic-restore"
+  },
+  "error": null,
+  "git_commit": "e27a9ae"
+}

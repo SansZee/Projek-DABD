@@ -101,6 +101,75 @@ uv run dim-ls --head 2
 
 Run kedua memakai `MERGE` (update baris berubah + insert baris baru), bukan menimpa tabel.
 
+## B5 — backfill rentang tanggal
+
+Flow: `flows/backfill_dimensions.py`. CLI: `dim-backfill`.
+
+```bash
+uv run dim-backfill --start 2026-11-01 --end 2026-12-31 --dry-run
+uv run dim-backfill --start 2026-11-01 --end 2026-12-31
+uv run dim-ls --fingerprint
+```
+
+- Rentang inklusif berdasarkan `batch_date` snapshot.
+- Sumber: snapshot Bronze yang sudah tersimpan, **bukan fetch ulang**. ATCS/BMKG hanya
+  menyediakan kondisi terkini, jadi backfill historis tidak boleh mengarang tanggal.
+- Bukti semantik: `dim-ls --fingerprint` harus memberi `sha256` yang sama sebelum dan
+  sesudah backfill diulang; `version` Delta tetap naik karena commit baru.
+
+## B6 — data quality, quarantine, gate
+
+Flow: `flows/run_dq.py`. Modul: `traffic_platform.dq`. Detail aturan: `docs/dq.md`.
+
+```bash
+uv run dq-run
+uv run dq-report --all-rules
+uv run dq-quarantine --dataset dim_camera --head 5
+uv run dq-gate
+uv run dq-gate --include-warn
+```
+
+- `silver/dq_report`: riwayat pass/fail per aturan dan ringkasan dataset.
+- `silver/quarantine_<dataset>`: baris yang gagal, MERGE per natural key + aturan.
+- Threshold: >1% error -> degraded, >5% -> blocked. `dq-gate` exit 2 saat blocked.
+- Dataset stream (`violation`, `vehicle_seen`) dan cross-dataset `fact_*` dilaporkan
+  `missing` sampai Silver stream/Gold tersedia; bukan `pass` palsu.
+
+## B7 — catalog, lineage, pipeline_runs
+
+| Komponen | Isi |
+|---|---|
+| `governance/catalog.yaml` | 20 dataset: 10 `active` (milik Kayla) + 10 `planned` (Kesan/Bagus/IIM), owner, retensi, klasifikasi, lisensi, DQ |
+| `traffic_platform.ops` | `record_run()` → Delta `ops/pipeline_runs` + `ops/lineage/<run_id>.json` + `lineage/<run_id>.json` |
+| `traffic_platform.governance` | validasi katalog + cek dataset aktif ada di MinIO |
+
+Setiap flow (`ingest-batch`, `build-dimensions`, `backfill-dimensions`, `run-dq`)
+mencatat run: inputs (batch_id Bronze), outputs (dataset + version + rows),
+`rows_in/out`, `git_commit`, status, error.
+
+```bash
+uv run catalog-check
+uv run catalog-check --storage
+uv run ops-runs
+uv run lineage-show --run-id <run_id>
+```
+
+`pipeline_runs` sementara ada di Delta; publish ke Postgres menunggu D1 (IIM).
+Daftar yang belum selesai ada di `docs/pending.md`.
+
+## B8 — backup + restore drill (MinIO)
+
+```bash
+uv run backup-minio
+uv run restore-minio --manifest evidence/b8/backup-<stamp>.json --target traffic-restore
+```
+
+- Backup menyalin bucket `traffic` ke `traffic-backup` + manifest sha256 per objek.
+- Restore drill ke `traffic-restore` memverifikasi sha256; gagal kalau ada mismatch.
+- Flow `backup-minio` mencatat run ke `ops/pipeline_runs` + lineage.
+- Detail dan timeline: `docs/backup.md`.
+- `pg_dump` Postgres menunggu A7/D1 dan akses `5432`.
+
 ## Struktur
 
 ```

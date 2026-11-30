@@ -1,0 +1,260 @@
+# Katalog data — Traffic Violation Mesh (B7 / F-09)
+# Diisi hanya untuk dataset yang benar-benar ada atau sudah direncanakan.
+# `status: active` = sudah ada di MinIO dan bisa diverifikasi.
+version: 1
+owner: kayla
+updated: "2026-11-30"
+defaults:
+  classification: internal
+  retention_days: 365
+  refresh: manual
+
+datasets:
+  - name: bronze_batch_registry
+    layer: bronze
+    path: s3://traffic/bronze/batch/registry
+    format: json + manifest
+    grain: kamera (cctv_id)
+    refresh: harian
+    retention_days: 90
+    classification: public
+    license: data publik Pemkot Yogyakarta (ATCS)
+    owner: kayla
+    status: active
+    schema: [batch_id, checksum, row_count, endpoint, ingest_time, run_id]
+    dq_rules: [cctv_id unik, cctv_link wajib]
+
+  - name: bronze_batch_weather
+    layer: bronze
+    path: s3://traffic/bronze/batch/weather
+    format: json + manifest
+    grain: adm4 + slot 3 jam
+    refresh: per jam
+    retention_days: 90
+    classification: public
+    license: data publik BMKG
+    owner: kayla
+    status: active
+    schema: [batch_id, checksum, row_count, adm4, ingest_time, run_id]
+    dq_rules: [adm4 wajib, slot 3 jam]
+
+  - name: bronze_batch_calendar
+    layer: bronze
+    path: s3://traffic/bronze/batch/calendar
+    format: json + manifest
+    grain: tanggal
+    refresh: bulanan
+    retention_days: 90
+    classification: public
+    license: GPL-3.0 (guangrei/APIHariLibur_V2); otoritatif SKB 3 Menteri
+    owner: kayla
+    status: active
+    schema: [batch_id, checksum, row_count, ingest_time, run_id]
+    dq_rules: [tanggal valid, key info diabaikan]
+
+  - name: silver_dim_camera
+    layer: silver
+    path: s3://traffic/silver/dim_camera
+    format: delta
+    grain: camera_id (JGJ-<cctv_id>)
+    refresh: harian (mengikuti ingest registry)
+    retention_days: 365
+    classification: internal
+    license: turunan data publik ATCS
+    owner: kayla
+    status: active
+    schema: [camera_id, cctv_id, cctv_title, stream_slug, latitude, longitude, adm4, is_ptz, is_active_edge, source_batch_id, updated_at]
+    dq_rules: [camera_id_not_null, camera_id_unique, coord_range, active_camera_has_adm4, adm4_coverage]
+
+  - name: silver_dim_weather
+    layer: silver
+    path: s3://traffic/silver/dim_weather
+    format: delta
+    grain: adm4 + local_datetime
+    refresh: per jam
+    retention_days: 365
+    classification: internal
+    license: turunan data publik BMKG
+    owner: kayla
+    status: active
+    schema: [adm4, local_datetime, t, tp, hu, ws, wd, weather_desc, source_batch_id, updated_at]
+    dq_rules: [weather_unique, humidity_range, precip_non_negative, temp_range, adm4_in_dim_camera]
+
+  - name: silver_dim_calendar
+    layer: silver
+    path: s3://traffic/silver/dim_calendar
+    format: delta
+    grain: tanggal
+    refresh: bulanan
+    retention_days: 365
+    classification: internal
+    license: turunan GPL-3.0 + SKB 3 Menteri
+    owner: kayla
+    status: active
+    schema: [date, is_holiday, holiday_type, summary, source_batch_id, updated_at]
+    dq_rules: [date_not_null, date_unique, holiday_type_not_null]
+
+  - name: silver_dq_report
+    layer: silver
+    path: s3://traffic/silver/dq_report
+    format: delta
+    grain: run_id + dataset + rule
+    refresh: setiap run DQ
+    retention_days: 365
+    classification: internal
+    owner: kayla
+    status: active
+    schema: [run_id, checked_at, dataset, rule, severity, total, failed, ratio, error_ratio, all_ratio, status]
+    dq_rules: []
+
+  - name: silver_quarantine
+    layer: silver
+    path: s3://traffic/silver/quarantine_*
+    format: delta
+    grain: natural key + aturan
+    refresh: setiap run DQ
+    retention_days: 90
+    classification: internal
+    owner: kayla
+    status: active
+    schema: [natural_key, _rule, _severity, _dataset, _checked_at, _run_id]
+    dq_rules: []
+
+  - name: ops_pipeline_runs
+    layer: ops
+    path: s3://traffic/ops/pipeline_runs
+    format: delta
+    grain: run_id
+    refresh: setiap flow run
+    retention_days: 365
+    classification: internal
+    owner: kayla
+    status: active
+    schema: [run_id, flow, status, started_at, ended_at, rows_in, rows_out, error, git_commit, inputs, outputs, params]
+    dq_rules: [run_id_unik]
+
+  - name: ops_lineage
+    layer: ops
+    path: s3://traffic/ops/lineage
+    format: json
+    grain: run_id
+    refresh: setiap flow run
+    retention_days: 365
+    classification: internal
+    owner: kayla
+    status: active
+    schema: [run_id, inputs, outputs, params, git_commit]
+    dq_rules: []
+
+  # --- Direncanakan / milik anggota lain (belum ada) ---
+
+  - name: bronze_stream
+    layer: bronze
+    path: s3://traffic/bronze/stream
+    format: delta
+    grain: topic + partition + offset
+    refresh: streaming
+    retention_days: 30
+    classification: internal
+    owner: kesan
+    status: planned
+    note: "path final masih dibahas; saat ini kode A4 menulis ke s3a://traffic/bronze"
+
+  - name: silver_violation
+    layer: silver
+    path: s3://traffic/silver/traffic.violation.v1
+    format: delta
+    grain: event_id
+    refresh: streaming
+    retention_days: 90
+    classification: internal
+    owner: kesan
+    status: planned
+
+  - name: silver_vehicle_seen
+    layer: silver
+    path: s3://traffic/silver/traffic.vehicle_seen.v1
+    format: delta
+    grain: event_id
+    refresh: streaming
+    retention_days: 90
+    classification: internal
+    owner: kesan
+    status: planned
+
+  - name: gold_fact_violation
+    layer: gold
+    path: s3://traffic/gold/fact_violation
+    format: delta
+    grain: event_id
+    refresh: harian
+    retention_days: 365
+    classification: internal
+    owner: kesan
+    status: planned
+
+  - name: gold_fact_vehicle_pass
+    layer: gold
+    path: s3://traffic/gold/fact_vehicle_pass
+    format: delta
+    grain: event_id
+    refresh: harian
+    retention_days: 365
+    classification: internal
+    owner: kesan
+    status: planned
+
+  - name: gold_agg_traffic_15m
+    layer: gold
+    path: s3://traffic/gold/agg_traffic_15m
+    format: delta
+    grain: camera_id + window_start
+    refresh: 15 menit
+    retention_days: 365
+    classification: internal
+    owner: kesan
+    status: planned
+
+  - name: gold_agg_violation_hourly
+    layer: gold
+    path: s3://traffic/gold/agg_violation_hourly
+    format: delta
+    grain: camera_id + hour_start + rule + kind
+    refresh: per jam
+    retention_days: 365
+    classification: internal
+    owner: kesan
+    status: planned
+
+  - name: gold_features_camera_hourly
+    layer: gold
+    path: s3://traffic/gold/features_camera_hourly
+    format: delta
+    grain: camera_id + hour_start
+    refresh: per jam
+    retention_days: 365
+    classification: internal
+    owner: bagus
+    status: planned
+
+  - name: gold_prediction
+    layer: gold
+    path: s3://traffic/gold/prediction
+    format: delta
+    grain: camera_id + hour_start + model_version
+    refresh: per jam
+    retention_days: 180
+    classification: internal
+    owner: bagus
+    status: planned
+
+  - name: postgres_mart
+    layer: serving
+    path: postgres://traffic/mart_*
+    format: postgres
+    grain: bervariasi per mart
+    refresh: 15 menit
+    retention_days: 365
+    classification: internal
+    owner: iim
+    status: planned

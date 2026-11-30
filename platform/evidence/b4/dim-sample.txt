@@ -1,0 +1,12 @@
+﻿dim_camera    rows=151 cols=16 version=8
+camera_id cctv_id            cctv_title                                                             stream_url  stream_slug  latitude  longitude kecamatan_id kecamatan_nama kelurahan_id kelurahan_nama          adm4  is_ptz  is_active_edge                                                  source_batch_id                       updated_at
+    JGJ-1       1    Simpang APMD (PTZ)    https://cctvjss.jogjakota.go.id/atcs/ATCS_apmd.stream/playlist.m3u8    ATCS_apmd -7.791972 110.391644       347103   GONDOKUSUMAN   3471031004         BACIRO 34.71.03.1004    True           False cbf47db2b43aeefd48725fda61e900b2971e54d3769447f6d65e4689f426a333 2026-11-29T17:31:39.331954+00:00
+    JGJ-2       2 Simpang Jlagran (PTZ) https://cctvjss.jogjakota.go.id/atcs/ATCS_jlagran.stream/playlist.m3u8 ATCS_jlagran -7.789038 110.357516       347105   GEDONGTENGEN   3471051002 PRINGGOKUSUMAN 34.71.05.1002    True           False cbf47db2b43aeefd48725fda61e900b2971e54d3769447f6d65e4689f426a333 2026-11-29T17:31:39.331954+00:00
+dim_weather   rows=54 cols=16 version=8
+         adm4        desa   kecamatan          kotkab                   provinsi      local_datetime        utc_datetime    t  tp   hu  ws wd  wd_deg  weather_desc                                                  source_batch_id                       updated_at
+34.71.08.1003 Mantrijeron Mantrijeron Kota Yogyakarta Daerah Istimewa Yogyakarta 2026-11-30 01:00:00 2026-11-29 18:00:00 24.0 0.0 99.0 0.7 NE    82.0   Udara Kabur a1ccf691cb090e1d31220216d9abc0e35ea63f99d273a7705bfb19a7977e8473 2026-11-29T17:31:40.026242+00:00
+34.71.08.1003 Mantrijeron Mantrijeron Kota Yogyakarta Daerah Istimewa Yogyakarta 2026-11-30 04:00:00 2026-11-29 21:00:00 24.0 0.0 98.0 1.5 NE    46.0 Cerah Berawan a1ccf691cb090e1d31220216d9abc0e35ea63f99d273a7705bfb19a7977e8473 2026-11-29T17:31:40.026242+00:00
+dim_calendar  rows=55 cols=6 version=8
+      date  is_holiday        holiday_type                   summary                                                  source_batch_id                       updated_at
+2026-01-01        True Hari libur nasional           Hari Tahun Baru 17e08182a07cfff9ff5a9e7b91f5884ab1fbe73441e9dd2313d5a29d27e72537 2026-11-29T17:31:40.263417+00:00
+2026-01-16        True Hari libur nasional Isra Mikraj Nabi Muhammad 17e08182a07cfff9ff5a9e7b91f5884ab1fbe73441e9dd2313d5a29d27e72537 2026-11-29T17:31:40.263417+00:00

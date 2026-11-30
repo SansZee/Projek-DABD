@@ -13,6 +13,7 @@ from prefect.context import get_run_context
 
 from traffic_platform.bronze import write_snapshot
 from traffic_platform.config import Settings
+from traffic_platform.ops import now_iso, record_run
 from traffic_platform.sources import ACTIVE_ADM4, fetch_calendar, fetch_registry, fetch_weather
 
 
@@ -59,19 +60,68 @@ def ingest_calendar(run_id: str) -> dict:
 
 @flow(name="ingest-batch")
 def ingest_batch() -> dict:
+    settings = Settings.from_env()
     run_id = current_run_id()
+    started = now_iso()
     logger = get_run_logger()
     logger.info("ingest 3 sumber batch, run_id=%s", run_id)
 
-    result = {
-        "registry": ingest_registry(run_id),
-        "weather": ingest_weather(run_id),
-        "calendar": ingest_calendar(run_id),
-    }
-    statuses = [result["registry"]["status"], result["calendar"]["status"]]
-    statuses += [item["status"] for item in result["weather"]]
-    logger.info("selesai: %s", ", ".join(statuses))
-    return result
+    try:
+        result = {
+            "registry": ingest_registry(run_id),
+            "weather": ingest_weather(run_id),
+            "calendar": ingest_calendar(run_id),
+        }
+        manifests = [result["registry"], *result["weather"], result["calendar"]]
+        inputs = [
+            {
+                "dataset": f"source/{m['source']}",
+                "endpoint": m["endpoint"],
+                "partition": m.get("partition", ""),
+            }
+            for m in manifests
+        ]
+        outputs = [
+            {
+                "dataset": f"bronze/batch/{m['source']}",
+                "partition": m.get("partition", ""),
+                "batch_id": m["batch_id"],
+                "checksum": m["checksum"],
+                "rows": m["row_count"],
+                "status": m["status"],
+            }
+            for m in manifests
+        ]
+        statuses = [m["status"] for m in manifests]
+        totals = sum(m["row_count"] for m in manifests)
+        record_run(
+            settings,
+            run_id=run_id,
+            flow="ingest_batch",
+            status="success",
+            started_at=started,
+            ended_at=now_iso(),
+            rows_in=totals,
+            rows_out=totals,
+            inputs=inputs,
+            outputs=outputs,
+            params={"sources": ["registry", "weather", "calendar"]},
+        )
+        logger.info("selesai: %s", ", ".join(statuses))
+        return result
+    except Exception as exc:  # noqa: BLE001
+        record_run(
+            settings,
+            run_id=run_id,
+            flow="ingest_batch",
+            status="failed",
+            started_at=started,
+            ended_at=now_iso(),
+            rows_in=0,
+            rows_out=0,
+            error=f"{type(exc).__name__}: {exc}",
+        )
+        raise
 
 
 if __name__ == "__main__":

@@ -1,0 +1,20 @@
+﻿dataset                 rows     err     all  status
+dim_calendar              55  0.0000  0.0000  pass
+dim_camera               151  0.0000  0.1325  pass
+dim_weather               54  0.0000  0.0000  pass
+  dim_calendar           date_not_null                error gagal=   0 rasio=0.0000
+  dim_calendar           date_unique                  error gagal=   0 rasio=0.0000
+  dim_calendar           holiday_type_not_null        warn  gagal=   0 rasio=0.0000
+  dim_weather            adm4_not_null                error gagal=   0 rasio=0.0000
+  dim_weather            local_datetime_not_null      error gagal=   0 rasio=0.0000
+  dim_weather            weather_unique               error gagal=   0 rasio=0.0000
+  dim_weather            humidity_range               error gagal=   0 rasio=0.0000
+  dim_weather            precip_non_negative          error gagal=   0 rasio=0.0000
+  dim_weather            temp_range                   error gagal=   0 rasio=0.0000
+  dim_weather            adm4_in_dim_camera           error gagal=   0 rasio=0.0000
+  dim_camera             camera_id_not_null           error gagal=   0 rasio=0.0000
+  dim_camera             camera_id_unique             error gagal=   0 rasio=0.0000
+  dim_camera             coord_range                  error gagal=   0 rasio=0.0000
+  dim_camera             active_camera_has_adm4       error gagal=   0 rasio=0.0000
+  dim_camera             adm4_coverage                warn  gagal=  20 rasio=0.1325
+  dim_camera             stream_slug_not_null         warn  gagal=   0 rasio=0.0000

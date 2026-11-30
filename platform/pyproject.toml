@@ -29,6 +29,17 @@ delta-smoke = "traffic_platform.delta_smoke:main"
 bronze-ls = "traffic_platform.bronze:main"
 dim-build = "traffic_platform.dimensions:main_build"
 dim-ls = "traffic_platform.dimensions:main_list"
+dim-backfill = "traffic_platform.dimensions:main_backfill"
+dq-run = "traffic_platform.dq:main_run"
+dq-report = "traffic_platform.dq:main_report"
+dq-gate = "traffic_platform.dq:main_gate"
+dq-quarantine = "traffic_platform.dq:main_quarantine"
+ops-runs = "traffic_platform.ops:main_runs"
+lineage-show = "traffic_platform.ops:main_lineage"
+catalog-check = "traffic_platform.governance:main"
+backup-minio = "traffic_platform.backup:main_backup"
+restore-minio = "traffic_platform.backup:main_restore"
+data-dictionary = "traffic_platform.dictionary:main"
 
 [build-system]
 requires = ["hatchling"]

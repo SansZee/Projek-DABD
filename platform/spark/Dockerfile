@@ -21,5 +21,7 @@ RUN set -eux; \
     done; \
     ls -lh delta-spark_2.12-3.2.0.jar spark-sql-kafka-0-10_2.12-3.5.1.jar hadoop-aws-3.3.4.jar
 
+RUN pip install --no-cache-dir --no-deps delta-spark==3.2.0
+
 USER spark
 WORKDIR /opt/app

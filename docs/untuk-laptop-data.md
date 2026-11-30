@@ -23,6 +23,21 @@ scripts/create_topics.sh    # traffic.violation.v1, traffic.vehicle_seen.v1, tra
 scripts/init_minio.sh       # bucket traffic
 ```
 
+Dimensi batch B4 saat ini dibuat di MinIO Kayla. Salin snapshot-nya ke MinIO platform
+sebelum Gold A6:
+
+```bash
+export KAYLA_MINIO_ENDPOINT=http://100.112.53.44:9000
+export KAYLA_MINIO_ACCESS_KEY=kayla-read
+read -rsp 'Kayla MinIO read-only password: ' KAYLA_MINIO_SECRET_KEY; echo
+export KAYLA_MINIO_SECRET_KEY
+scripts/import_dimensions.sh
+unset KAYLA_MINIO_SECRET_KEY
+```
+
+Script hanya mirror `dim_camera`, `dim_weather`, dan `dim_calendar` satu arah ke
+MinIO platform; tidak menghapus atau mengubah sumber Kayla.
+
 `HOST_IP` adalah IP Tailscale laptop ini. Kalau berubah, `docker compose up -d kafka`
 lagi. Port `9092` harus terbuka di firewall untuk interface `tailscale0`.
 
@@ -39,6 +54,18 @@ Job:
 ```bash
 scripts/run_bronze.sh --once    # Kafka -> s3a://traffic/bronze
 scripts/run_silver.sh --once    # Bronze -> Silver + DLQ
+scripts/run_gold.sh             # Silver + dim_* -> Gold (MERGE, aman rerun)
+```
+
+Gold A6 aktif: `fact_vehicle_pass`, `fact_violation`, `agg_traffic_15m`,
+`agg_violation_hourly`, dan `features_camera_hourly`. Fitur per kamera-jam
+memakai dimensi kamera, slot cuaca BMKG terbaru yang tidak lebih tua dari 3 jam,
+dan kalender. Kalau timestamp replay tidak tercakup prakiraan, cuaca bernilai
+null dan `weather_missing=true`; jangan isi cuaca historis dengan nilai rekaan.
+Untuk menguji tanpa menulis:
+
+```bash
+scripts/run_gold.sh --dry-run
 ```
 
 Cek isi:

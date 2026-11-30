@@ -20,12 +20,12 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 | `ops_lineage` | ops | active | `s3://traffic/ops/lineage` | run_id | setiap flow run | 365 hari | internal | kayla |
 | `bronze_stream` | bronze | planned | `s3://traffic/bronze/stream` | topic + partition + offset | streaming | 30 hari | internal | kesan |
 | `silver_violation` | silver | planned | `s3://traffic/silver/traffic.violation.v1` | event_id | streaming | 90 hari | internal | kesan |
-| `silver_vehicle_seen` | silver | planned | `s3://traffic/silver/traffic.vehicle_seen.v1` | event_id | streaming | 90 hari | internal | kesan |
-| `gold_fact_violation` | gold | planned | `s3://traffic/gold/fact_violation` | event_id | harian | 365 hari | internal | kesan |
-| `gold_fact_vehicle_pass` | gold | planned | `s3://traffic/gold/fact_vehicle_pass` | event_id | harian | 365 hari | internal | kesan |
-| `gold_agg_traffic_15m` | gold | planned | `s3://traffic/gold/agg_traffic_15m` | camera_id + window_start | 15 menit | 365 hari | internal | kesan |
-| `gold_agg_violation_hourly` | gold | planned | `s3://traffic/gold/agg_violation_hourly` | camera_id + hour_start + rule + kind | per jam | 365 hari | internal | kesan |
-| `gold_features_camera_hourly` | gold | planned | `s3://traffic/gold/features_camera_hourly` | camera_id + hour_start | per jam | 365 hari | internal | bagus |
+| `silver_vehicle_seen` | silver | active | `s3://traffic/silver/traffic.vehicle_seen.v1` | event_id | streaming | 90 hari | internal | kesan |
+| `gold_fact_violation` | gold | active | `s3://traffic/gold/fact_violation` | event_id | per run Gold | 365 hari | internal | kesan |
+| `gold_fact_vehicle_pass` | gold | active | `s3://traffic/gold/fact_vehicle_pass` | event_id | per run Gold | 365 hari | internal | kesan |
+| `gold_agg_traffic_15m` | gold | active | `s3://traffic/gold/agg_traffic_15m` | camera_id + window_start | per run Gold | 365 hari | internal | kesan |
+| `gold_agg_violation_hourly` | gold | active | `s3://traffic/gold/agg_violation_hourly` | camera_id + hour_start + rule + kind | per run Gold | 365 hari | internal | kesan |
+| `gold_features_camera_hourly` | gold | active | `s3://traffic/gold/features_camera_hourly` | camera_id + hour_start | per run Gold | 365 hari | internal | bagus |
 | `gold_prediction` | gold | planned | `s3://traffic/gold/prediction` | camera_id + hour_start + model_version | per jam | 180 hari | internal | bagus |
 | `postgres_mart` | serving | planned | `postgres://traffic/mart_*` | bervariasi per mart | 15 menit | 365 hari | internal | iim |
 
@@ -230,6 +230,16 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 | `params` | — | — | JSON parameter flow |
 | `git_commit` | — | — | Commit git saat run |
 
+## Gold A6
+
+| Dataset | Grain / key | Field utama | Catatan |
+|---|---|---|---|
+| `fact_vehicle_pass` | `event_id` | `camera_id`, `session_id`, `track_id`, `vehicle_class`, `first_seen_ts`, `event_time`, lokasi kamera | Satu track per sesi; `person` dikecualikan, bicycle tetap dihitung sebagai kendaraan |
+| `fact_violation` | `event_id` | `camera_id`, `zone_id`, `rule`, `kind`, `vehicle_class`, `duration_s`, `event_time`, lokasi kamera | Satu indikasi per event |
+| `agg_traffic_15m` | `camera_id` + `window_start` | total kendaraan dan hitungan per kelas | Grain 15 menit |
+| `agg_violation_hourly` | `camera_id` + `hour_start` + `rule` + `kind` | `violation_count` | Grain per jam |
+| `features_camera_hourly` | `camera_id` + `hour_start` | hitungan kendaraan/pelanggaran, rate, cuaca, hari libur | Join `dim_camera`; cuaca slot terbaru ≤3 jam; `weather_missing` menandai forecast tidak tersedia |
+
 ## Dataset terencana
 
 | Dataset | Layer | Owner | Path | Grain | Catatan |
@@ -237,11 +247,6 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 | `bronze_stream` | bronze | kesan | `s3://traffic/bronze/stream` | topic + partition + offset | path final masih dibahas; saat ini kode A4 menulis ke s3a://traffic/bronze |
 | `silver_violation` | silver | kesan | `s3://traffic/silver/traffic.violation.v1` | event_id | — |
 | `silver_vehicle_seen` | silver | kesan | `s3://traffic/silver/traffic.vehicle_seen.v1` | event_id | — |
-| `gold_fact_violation` | gold | kesan | `s3://traffic/gold/fact_violation` | event_id | — |
-| `gold_fact_vehicle_pass` | gold | kesan | `s3://traffic/gold/fact_vehicle_pass` | event_id | — |
-| `gold_agg_traffic_15m` | gold | kesan | `s3://traffic/gold/agg_traffic_15m` | camera_id + window_start | — |
-| `gold_agg_violation_hourly` | gold | kesan | `s3://traffic/gold/agg_violation_hourly` | camera_id + hour_start + rule + kind | — |
-| `gold_features_camera_hourly` | gold | bagus | `s3://traffic/gold/features_camera_hourly` | camera_id + hour_start | — |
 | `gold_prediction` | gold | bagus | `s3://traffic/gold/prediction` | camera_id + hour_start + model_version | — |
 | `postgres_mart` | serving | iim | `postgres://traffic/mart_*` | bervariasi per mart | — |
 

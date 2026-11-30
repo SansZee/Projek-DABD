@@ -114,15 +114,23 @@ MinIO memakai image `bitnamilegacy/minio` karena image resmi MinIO tidak lagi bi
 ditarik publik dari Docker Hub/Quay. Data disimpan di volume `minio-data`
 (`/bitnami/minio/data`), API di `127.0.0.1:9000`, konsol di `127.0.0.1:9001`.
 
-## Spark (Bronze/Silver)
+## Spark (Bronze/Silver/Gold)
 
 ```bash
 docker compose build spark      # sekali; jar Delta/Kafka/Avro sudah di-bake
 scripts/init_minio.sh
 scripts/run_bronze.sh --once    # Kafka -> s3a://traffic/bronze
 scripts/run_silver.sh --once    # Bronze -> Silver + DLQ
+scripts/import_dimensions.sh    # mirror dimensi B4 dari MinIO Kayla (butuh env read-only)
+scripts/run_gold.sh             # Silver + dim_* -> Gold (MERGE, aman rerun)
 scripts/spark_inspect.sh --path s3a://traffic/bronze --group topic
+scripts/spark_inspect.sh --path s3a://traffic/gold/agg_traffic_15m --group camera_id
 ```
+
+Gold A6: `fact_vehicle_pass`, `fact_violation`, `agg_traffic_15m`,
+`agg_violation_hourly`, dan `features_camera_hourly`. Join cuaca hanya tersedia
+untuk waktu yang tercakup prakiraan BMKG; replay historis yang lebih tua tetap
+disimpan dengan `weather_missing=true`.
 
 Untuk laptop data — alamat internal (`kafka:29092`, `minio:9000`), firewall, dan
 aturan lain — baca [`docs/untuk-laptop-data.md`](docs/untuk-laptop-data.md).

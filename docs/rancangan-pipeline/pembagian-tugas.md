@@ -60,15 +60,15 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 
 | Status | ID | Tugas | Ref | pd | Prasyarat | Bukti selesai |
 |---|---|---|---|---|---|---|
-| ☐ | A1 | Compose inti: Kafka KRaft, MinIO, Postgres, network, volume, healthcheck | §3, §19, F-01 | 2 | — | `compose ps` sehat; volume bertahan setelah restart |
-| ☐ | A2 | `schema/violation.avsc`, `schema/vehicle_seen.avsc`, `edge/pipeline.py` (producer Avro) | §4.1, F-04 | 2 | A1 | 2 topik terisi event dari CCTV/klip nyata |
-| ☐ | A3 | Konfigurasi topik: 3 partisi, key `camera_id`, retention 7 hari, acks/idempotence | §4.1 | 0,5 | A2 | `kafka-topics --describe` + contoh key/offset |
-| ☐ | A4 | Spark streaming Kafka → Bronze Delta + checkpoint MinIO | §7.1 | 2 | A2 | payload + offset tersimpan, bisa replay |
-| ☐ | A5 | Silver: parse Avro, `withWatermark`, dedup `event_id`, DLQ | §7.2, F-05 | 3 | A4 | duplikat jadi 1 baris; event telat masuk DLQ |
+| ☑ | A1 | Compose inti: Kafka KRaft, MinIO, Postgres, network, volume, healthcheck | §3, §19, F-01 | 2 | — | `compose ps` sehat; volume bertahan setelah restart |
+| ☑ | A2 | `schema/violation.avsc`, `schema/vehicle_seen.avsc`, `edge/pipeline.py` (producer Avro) | §4.1, F-04 | 2 | A1 | 2 topik terisi event dari CCTV/klip nyata |
+| ☑ | A3 | Konfigurasi topik: 3 partisi, key `camera_id`, retention 7 hari, acks/idempotence | §4.1 | 0,5 | A2 | `kafka-topics --describe` + contoh key/offset |
+| ☑ | A4 | Spark streaming Kafka → Bronze Delta + checkpoint MinIO | §7.1 | 2 | A2 | payload + offset tersimpan, bisa replay |
+| ☑ | A5 | Silver: parse Avro, `withWatermark`, dedup `event_id`, DLQ | §7.2, F-05 | 3 | A4 | duplikat jadi 1 baris; event telat masuk DLQ |
 | ☑ | A6 | Gold: agregat 15 menit/1 jam + join `dim_*` | §5, §7.3, F-06 | 3 | A5, B4 | Delta Gold idempoten; agregat direkonsiliasi ke fakta |
 | ☑ | A7 | `foreachBatch` → MERGE Postgres + uji restart konsumen | §7.4, F-04 | 2 | A6, D1 | konsumen mati → pending diproses setelah hidup |
-| ☐ | A8 | Benchmark stream + ADR-01/03 | §18, §21 | 2 | A7 | CSV p50/p95 latency, throughput, analisis |
-| ☐ | A9 | Service Caddy di compose (routing + TLS) | §14 | 0,5 | A1 | `https://localhost` membuka service |
+| ☑ | A8 | Benchmark stream + ADR-01/03 | §18, §21 | 2 | A7 | CSV p50/p95 latency, throughput, analisis |
+| ☑ | A9 | Service Caddy di compose (routing + TLS) | §14 | 0,5 | A1 | `https://localhost` membuka service |
 
 ### B — Kayla · Batch, DQ & governance
 

@@ -140,6 +140,18 @@ A7 mempublikasikan mart ke Postgres (`mart.mart_traffic_hourly`,
 Untuk laptop data — alamat internal (`kafka:29092`, `minio:9000`), firewall, dan
 aturan lain — baca [`docs/untuk-laptop-data.md`](docs/untuk-laptop-data.md).
 
+## Akses HTTPS lokal (Caddy)
+
+```bash
+docker compose up -d caddy
+```
+
+- `https://localhost/` — halaman status
+- `https://localhost/prefect/` — Prefect UI
+- `https://localhost/minio/` — MinIO console
+
+Sertifikat self-signed; gunakan `curl -k` atau terima peringatan browser.
+
 ## Preview tiga kamera
 
 Satu jendela 2×2: tiap kamera punya thread dan model sendiri (YOLO + ByteTrack),

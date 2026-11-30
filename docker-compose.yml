@@ -198,12 +198,33 @@ services:
           cpus: "1.0"
           memory: 1536M
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: traffic-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./platform/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      prefect-server:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - traffic-net
+
 volumes:
   kafka-data:
   minio-data:
   pg-data:
   prefect-data:
   prefect-worker-data:
+  caddy-data:
+  caddy-config:
 
 networks:
   traffic-net:

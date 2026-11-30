@@ -4,21 +4,20 @@ Diperbarui: 30 November 2026. Dokumen ini pengingat, bukan klaim selesai.
 
 ## B6 yang belum lengkap
 
-- [ ] **DQ stream** `violation` dan `vehicle_seen` — aturan sudah ada di
-      `traffic_platform/dq.py`, tetapi datasetnya `missing` karena Silver stream
-      (A4/A5) belum ada di MinIO lokal dan MinIO Kesan masih tertutup.
-- [ ] **Cross-dataset** `fact_vehicle_pass >= fact_violation` per kamera/jam —
-      butuh A6 (Gold). Saat ini dilaporkan `missing`, bukan `pass`.
+- [ ] **Rerun DQ stream** `violation` dan `vehicle_seen` — tabel Silver A4/A5 sudah
+      tersedia di MinIO Kesan; report B6 belum dijalankan ulang pada data gabungan.
+- [ ] **Rerun cross-dataset** `fact_vehicle_pass >= fact_violation` per kamera/jam —
+      Gold A6 sekarang tersedia; simpan hasil pass/fail, jangan klaim sebelum diuji.
 - [ ] **Publikasi `dq_report` ke Postgres** untuk `/api/v1/quality` — butuh D1
       (IIM) dan akses Postgres.
 
-Tindakan saat data tersedia: jalankan `uv run dq-run` lagi. Tidak perlu ubah kode.
-Kalau Silver stream hanya ada di MinIO Kesan, minta akses `9000` read-only.
+Tindakan: jalankan `uv run dq-run` lagi pada konfigurasi platform yang menunjuk ke
+MinIO Kesan. Tidak perlu ubah aturan sebelum melihat hasilnya.
 
 ## B7 yang belum lengkap
 
-- [ ] **Lineage stream + Gold** (`bronze stream → silver stream → gold`) — butuh
-      A4/A5/A6.
+- [ ] **Lineage stream + Gold** (`bronze stream → silver stream → gold`) — A4/A5/A6
+      tersedia; hubungkan run_id dan bukti input/output pada flow.
 - [ ] **`pipeline_runs` di Postgres** — sekarang ditulis ke Delta
       `ops/pipeline_runs`; kolomnya sudah mengikuti rencana (run_id, flow, status,
       started_at, ended_at, rows_in, rows_out, error, git_commit) + inputs/outputs/params.
@@ -36,7 +35,7 @@ Kalau Silver stream hanya ada di MinIO Kesan, minta akses `9000` read-only.
 - [ ] **Path Bronze stream**: `s3a://traffic/bronze` (sekarang di kode A4) vs
       `s3a://traffic/bronze/stream`. Batch ada di `bronze/batch/`; `VACUUM` pada
       tabel Delta di `bronze/` berisiko menghapus file batch yang tidak tercatat.
-- [ ] **Path final `dim_*`**: `silver/dim_*` (dipakai sekarang) atau `gold/`.
+- [x] **Path final `dim_*`**: dipertahankan di `silver/dim_*`, sesuai output B4 dan kontrak A6.
 - [ ] **Skema `pipeline_runs` di Postgres** — samakan dengan Delta di atas.
 
 ## Dokumen yang belum (F-20)

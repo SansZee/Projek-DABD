@@ -98,10 +98,12 @@ def build(spark, start=None, end=None, dry_run=False):
         vehicles.filter(F.col("vehicle_class") != "person")
         .join(F.broadcast(camera), "camera_id", "left")
         .withColumn("event_date", F.to_date("event_time"))
+        .withColumn("hour_start", F.date_trunc("hour", "event_time"))
     )
     violation_facts = (
         violations.join(F.broadcast(camera), "camera_id", "left")
         .withColumn("event_date", F.to_date("event_time"))
+        .withColumn("hour_start", F.date_trunc("hour", "event_time"))
     )
 
     vehicle_counts = vehicle_facts.groupBy(

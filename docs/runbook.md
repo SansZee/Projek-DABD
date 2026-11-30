@@ -124,7 +124,8 @@ uv run data-dictionary
 
 ## 10. Batasan saat ini
 
-- Silver stream/Gold belum ada; `run-dq` akan melaporkan `missing` untuk itu.
+- Silver stream dan Gold A6 sekarang ada di MinIO Kesan; jalankan ulang `run-dq`
+  untuk mengganti status lama `missing` dengan hasil validasi aktual.
 - Backup Postgres (`pg_dump`) belum; menunggu A7/D1 dan akses `5432`.
 - Flow belum dijadwalkan (cron); masih dijalankan manual.
 - Kalender/weather memakai snapshot terakhir; backfill historis hanya dari Bronze.

@@ -10,9 +10,9 @@ Jangan menaikkan status tanpa artefak yang bisa dibuka orang lain.
 | F-03 | Kode transform + uji rerun/backfill | Kayla | **selesai** | `docs/evidence.md` (B4, B5), `platform/evidence/b4/`, `platform/evidence/b5/` |
 | F-04 | Producer/consumer + config topik + lag + log restart | Kesan | sebagian | topik 3 partisi + producer Avro ada; lag & log restart belum |
 | F-05 | Watermark/dedup/DLQ + query before/after | Kesan | sebagian | `platform/spark/silver_stream.py`; bukti before/after & DLQ belum |
-| F-06 | Struktur Delta 3 layer + query per layer | Kesan | sebagian | Bronze & Silver ada; Gold belum (A6) |
-| F-07 | `DESCRIBE HISTORY` + demo MERGE + schema evolution | Kesan/IIM | sebagian | MERGE `dim_*` ada (B4); history & schema evolution belum |
-| F-08 | Report DQ + quarantine + threshold | Kayla | sebagian | `docs/dq.md`, `platform/evidence/b6/`; stream & cross-dataset menunggu A6 |
+| F-06 | Struktur Delta 3 layer + query per layer | Kesan | sebagian | Bronze stream, Silver stream/dimensi, dan 5 Gold A6 tables ada; batch Bronze Kayla belum disalin ke MinIO platform |
+| F-07 | `DESCRIBE HISTORY` + demo MERGE + schema evolution | Kesan/IIM | sebagian | MERGE `dim_*` dan Gold rerun ada; bukti `DESCRIBE HISTORY`/schema evolution belum dihimpun |
+| F-08 | Report DQ + quarantine + threshold | Kayla | sebagian | aturan B6 ada; rerun report terhadap Silver stream + Gold lokal dan bukti threshold masih perlu |
 | F-09 | `catalog.yaml` + `lineage/{run_id}.json` | Kayla | **selesai** | `governance/catalog.yaml`, `lineage/*.json`, `docs/evidence.md` (B7) |
 | F-10 | DDL mart + OpenAPI + contoh 200/400/401/403 | IIM | belum | — |
 | F-11 | MLflow 2 run + laporan test set | Bagus | belum | — |
@@ -34,7 +34,7 @@ Jangan menaikkan status tanpa artefak yang bisa dibuka orang lain.
 
 ## Yang paling dekat selesai
 
-1. **F-08** — begitu Silver stream/Gold tersedia, jalankan `uv run dq-run`; aturan sudah siap.
+1. **F-08** — jalankan `uv run dq-run` terhadap Silver stream + Gold yang sekarang tersedia dan simpan hasil integrasi.
 2. **F-17** — begitu Postgres/mart tersedia, tambahkan `pg_dump`/`pg_restore` ke `docs/backup.md`.
 3. **F-20** — tinggal video demo; ADR-02/05, runbook, data dictionary, dan evidence index sudah ada.
 4. **F-16/F-19** — menunggu IIM (access matrix) dan Kesan (benchmark).

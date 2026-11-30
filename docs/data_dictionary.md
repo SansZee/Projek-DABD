@@ -234,11 +234,11 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 
 | Dataset | Grain / key | Field utama | Catatan |
 |---|---|---|---|
-| `fact_vehicle_pass` | `event_id` | `camera_id`, `session_id`, `track_id`, `vehicle_class`, `first_seen_ts`, `event_time`, lokasi kamera | Satu track per sesi; `person` dikecualikan, bicycle tetap dihitung sebagai kendaraan |
-| `fact_violation` | `event_id` | `camera_id`, `zone_id`, `rule`, `kind`, `vehicle_class`, `duration_s`, `event_time`, lokasi kamera | Satu indikasi per event |
+| `fact_vehicle_pass` | `event_id` | `camera_id`, `session_id`, `track_id`, `vehicle_class`, `first_seen_ts`, `event_time`, `hour_start`, lokasi kamera | Satu track per sesi; `person` dikecualikan, bicycle tetap dihitung sebagai kendaraan |
+| `fact_violation` | `event_id` | `camera_id`, `zone_id`, `rule`, `kind`, `vehicle_class`, `duration_s`, `event_time`, `hour_start`, lokasi kamera | Satu indikasi per event |
 | `agg_traffic_15m` | `camera_id` + `window_start` | total kendaraan dan hitungan per kelas | Grain 15 menit |
 | `agg_violation_hourly` | `camera_id` + `hour_start` + `rule` + `kind` | `violation_count` | Grain per jam |
-| `features_camera_hourly` | `camera_id` + `hour_start` | hitungan kendaraan/pelanggaran, rate, cuaca, hari libur | Join `dim_camera`; cuaca slot terbaru ≤3 jam; `weather_missing` menandai forecast tidak tersedia |
+| `features_camera_hourly` | `camera_id` + `hour_start` | hitungan kendaraan/pelanggaran, rate, kamera/adm4, cuaca, hari libur, `weather_missing` | Cuaca slot terbaru ≤3 jam; replay lama tanpa forecast menghasilkan `weather_missing=true` |
 
 ## Dataset terencana
 

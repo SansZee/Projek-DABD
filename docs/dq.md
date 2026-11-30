@@ -10,9 +10,9 @@ Bukti: **F-08** (report DQ + quarantine + threshold).
 | `dim_camera` | `silver/dim_camera` | **aktif**, data nyata |
 | `dim_weather` | `silver/dim_weather` | **aktif**, data nyata |
 | `dim_calendar` | `silver/dim_calendar` | **aktif**, data nyata |
-| `violation` | `silver/traffic.violation.v1` | aturan siap; `missing` sampai Silver stream tersedia |
-| `vehicle_seen` | `silver/traffic.vehicle_seen.v1` | aturan siap; `missing` sampai Silver stream tersedia |
-| `cross_dataset_facts` | `gold/fact_vehicle_pass` + `gold/fact_violation` | `missing`; menunggu A6 (Gold) |
+| `violation` | `silver/traffic.violation.v1` | tersedia di MinIO Kesan; report B6 lokal belum dijalankan ulang |
+| `vehicle_seen` | `silver/traffic.vehicle_seen.v1` | tersedia di MinIO Kesan; report B6 lokal belum dijalankan ulang |
+| `cross_dataset_facts` | `gold/fact_vehicle_pass` + `gold/fact_violation` | tabel tersedia setelah A6; gate integrasi belum dijalankan ulang |
 
 Dataset yang tidak ada dilaporkan `missing`, bukan `pass`, supaya tidak ada klaim palsu.
 
@@ -49,22 +49,23 @@ Dataset yang tidak ada dilaporkan `missing`, bukan `pass`, supaya tidak ada klai
 | `date_unique` | error | `date` unik |
 | `holiday_type_not_null` | warn | `holiday_type` terisi |
 
-### `violation` (siap, menunggu Silver stream)
+### `violation` (aturan siap; validasi terintegrasi pending)
 
 `event_id_not_null`, `event_id_unique`, `camera_not_null`, `event_ts_not_null`,
 `rule_not_null`, `kind_not_null`, `anchor_range` (0..1), `duration_positive`,
 `camera_in_dim`, `rule_in_catalog`, `event_time_window` (warn: `event_ts` dalam
 [now-7d, now+5m]).
 
-### `vehicle_seen` (siap, menunggu Silver stream)
+### `vehicle_seen` (aturan siap; validasi terintegrasi pending)
 
 `event_id_not_null`, `event_id_unique`, `camera_not_null`, `first_seen_not_null`,
 `conf_range` (0..1), `camera_in_dim`.
 
-### `cross_dataset_facts` (menunggu A6)
+### `cross_dataset_facts` (menunggu rerun B6)
 
 `vehicles_ge_violations`: jumlah `fact_vehicle_pass` >= `fact_violation` per
-(`camera_id`, `hour_start`). Saat ini `missing` karena Gold belum ada.
+(`camera_id`, `hour_start`). A6 kini menyediakan kedua fakta dan `hour_start`;
+jalankan ulang DQ untuk memastikan status pass/fail aktual.
 
 ## Keluaran
 
@@ -114,8 +115,7 @@ docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment ru
 
 ## Batasan
 
-- Aturan stream belum dijalankan karena Silver stream Kesan belum tersedia di MinIO
-  lokal (port MinIO remote masih tertutup).
-- Cross-dataset `fact_*` menunggu A6 (Gold).
+- Aturan stream dan cross-dataset belum dijalankan pada gabungan MinIO setelah A6;
+  status sebelum rerun tidak boleh dianggap `pass`.
 - `dq_report` disimpan di Delta. Publikasi ke Postgres untuk `/api/v1/quality`
   diserahkan ke D (IIM) setelah mart tersedia.

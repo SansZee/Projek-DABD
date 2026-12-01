@@ -1,6 +1,6 @@
 # Pending — menunggu Kesan / IIM
 
-Diperbarui: 30 November 2026. Dokumen ini pengingat, bukan klaim selesai.
+Diperbarui: 1 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
 
 ## B6 yang belum lengkap
 
@@ -19,16 +19,23 @@ MinIO Kesan. Tidak perlu ubah aturan sebelum melihat hasilnya.
 - [ ] **Lineage stream + Gold** (`bronze stream → silver stream → gold`) — A4/A5/A6
       tersedia; hubungkan run_id dan bukti input/output pada flow.
 - [ ] **`pipeline_runs` di Postgres** — sekarang ditulis ke Delta
-      `ops/pipeline_runs`; kolomnya sudah mengikuti rencana (run_id, flow, status,
-      started_at, ended_at, rows_in, rows_out, error, git_commit) + inputs/outputs/params.
-      Publish ke Postgres setelah D1.
+      `ops/pipeline_runs`; kolomnya sudah mengikuti rencana + inputs/outputs/params.
+      Migrasi `002_ops_tables.sql` sudah dibuat & diuji lokal; menunggu ACC IIM lalu
+      apply, baru `publish-ops` bisa jalan.
 
 ## B8
 
 - [x] Backup + restore **MinIO** — 128 objek / 806.263 byte, restore `verified=true`,
       `mismatch=0`. Lihat `docs/backup.md`.
-- [ ] `pg_dump` + restore Postgres — butuh A7 (publish mart) + D1 + akses `5432`.
+- [ ] `pg_dump` + restore Postgres — Postgres lokal sudah siap (001+002); drill lokal bisa
+      dikerjakan. Remote menunggu akses `5432`/A7.
 - [ ] Backup checkpoint Spark/Kafka — butuh job stream berjalan.
+
+## D1 — menunggu ACC
+
+- [ ] IIM/Kesan ACC `docs/d1-decisions.md` (10 keputusan; terutama `violation_rate` dan F-07).
+- [ ] IIM apply `001_d1_marts_roles.sql` + `002_ops_tables.sql` di Postgres bersama.
+- [ ] Setelah ACC: `publish-ops` (Delta `ops.pipeline_runs`/`dq_report` → Postgres).
 
 ## Keputusan yang harus disepakati
 
@@ -36,7 +43,8 @@ MinIO Kesan. Tidak perlu ubah aturan sebelum melihat hasilnya.
       `s3a://traffic/bronze/stream`. Batch ada di `bronze/batch/`; `VACUUM` pada
       tabel Delta di `bronze/` berisiko menghapus file batch yang tidak tercatat.
 - [x] **Path final `dim_*`**: dipertahankan di `silver/dim_*`, sesuai output B4 dan kontrak A6.
-- [ ] **Skema `pipeline_runs` di Postgres** — samakan dengan Delta di atas.
+- [x] **Skema `pipeline_runs` di Postgres** — disamakan lewat `002_ops_tables.sql`
+      (schema `ops`), sudah diuji ACL lokal.
 
 ## Dokumen yang belum (F-20)
 

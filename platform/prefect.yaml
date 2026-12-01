@@ -37,3 +37,9 @@ deployments:
     work_pool:
       name: default
       job_variables: {}
+  - name: publish-ops
+    description: "B7: publish pipeline_runs + dq_report ke Postgres ops.*."
+    entrypoint: flows/publish_ops.py:publish_ops_flow
+    work_pool:
+      name: default
+      job_variables: {}

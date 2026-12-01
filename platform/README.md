@@ -141,6 +141,7 @@ uv run dq-gate --include-warn
 |---|---|
 | `governance/catalog.yaml` | 20 dataset: 10 `active` (milik Kayla) + 10 `planned` (Kesan/Bagus/IIM), owner, retensi, klasifikasi, lisensi, DQ |
 | `traffic_platform.ops` | `record_run()` → Delta `ops/pipeline_runs` + `ops/lineage/<run_id>.json` + `lineage/<run_id>.json` |
+| `traffic_platform.publish_ops` | `publish-ops`: Delta ops → Postgres `ops.pipeline_runs`/`ops.dq_report` (upsert, role `svc_etl`) |
 | `traffic_platform.governance` | validasi katalog + cek dataset aktif ada di MinIO |
 
 Setiap flow (`ingest-batch`, `build-dimensions`, `backfill-dimensions`, `run-dq`)
@@ -152,10 +153,16 @@ uv run catalog-check
 uv run catalog-check --storage
 uv run ops-runs
 uv run lineage-show --run-id <run_id>
+
+# publish ke Postgres ops.* (lokal)
+uv run publish-ops --dry-run
+uv run publish-ops --host 127.0.0.1 --user svc_etl --password <password>
 ```
 
-`pipeline_runs` sementara ada di Delta; publish ke Postgres menunggu D1 (IIM).
-Daftar yang belum selesai ada di `docs/pending.md`.
+`pipeline_runs`/`dq_report` disimpan di Delta dan dipublikasikan ke Postgres `ops.*`
+lewat `publish-ops`. Lokal sudah diuji: 7 run + 76 baris DQ, `svc_etl` upsert,
+`svc_api` read-only. Postgres bersama menunggu ACC/apply IIM. Detail di
+`docs/pending.md`.
 
 ## B8 — backup + restore drill (MinIO)
 

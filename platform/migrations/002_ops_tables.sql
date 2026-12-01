@@ -21,9 +21,9 @@ CREATE TABLE IF NOT EXISTS ops.pipeline_runs (
     git_commit TEXT,
     inputs JSONB NOT NULL DEFAULT '[]'::jsonb,
     outputs JSONB NOT NULL DEFAULT '[]'::jsonb,
-    params JSONB NOT NULL DEFAULT '{}'::jsonb,
-    CONSTRAINT pipeline_runs_time_order
-        CHECK (ended_at IS NULL OR ended_at >= started_at)
+    params JSONB NOT NULL DEFAULT '{}'::jsonb
+    -- Tidak ada CHECK ended_at >= started_at: jam dinding (NTP) bisa mundur;
+    -- durasi harus dihitung dengan max(ended-started, 0) di sisi pembaca.
 );
 
 CREATE TABLE IF NOT EXISTS ops.dq_report (

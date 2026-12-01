@@ -186,6 +186,11 @@ services:
       AWS_ALLOW_HTTP: "true"
       AWS_REGION: us-east-1
       AWS_S3_ALLOW_UNSAFE_RENAME: "true"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-traffic}
+      POSTGRES_USER: ${SVC_ETL_USER:-svc_etl}
+      POSTGRES_PASSWORD: ${SVC_ETL_PASSWORD:-}
     volumes:
       - ./:/opt/app
       - prefect-worker-data:/data

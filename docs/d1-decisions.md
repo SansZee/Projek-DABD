@@ -102,6 +102,8 @@ Usulan (sudah dikerjakan, menunggu ACC):
 - ACL: `svc_etl` select/insert/update; `svc_api` select; `svc_mlflow`/`svc_prefect`
   tanpa akses; tidak ada `DELETE` untuk role layanan.
 - Sudah diuji lokal: `test_002_acl.sql` PASS untuk semua batas akses.
+- `publish-ops` sudah diuji lokal: 7 baris `pipeline_runs` + 76 baris `dq_report`
+  masuk `ops.*`, upsert idempoten, flow Prefect Completed.
 - IIM cukup menerapkan `001` lalu `002`; tidak perlu mengubah D1.
 
 ## 8. D1-8 — Definisi F-07

@@ -58,7 +58,10 @@ docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment ru
 # 3) DQ report + quarantine + gate
 docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment run 'run-dq/run-dq'
 
-# 4) backup + restore drill
+# 4) publish ops -> Postgres ops.*
+docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment run 'publish-ops/publish-ops'
+
+# 5) backup + restore drill
 docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment run 'backup-minio/backup-minio'
 ```
 
@@ -84,6 +87,20 @@ uv run dq-gate --include-warn --max-invalid-ratio 0.05
 
 - Gate `exit 2` = **blocked**, bukan crash. Jangan di-bypass tanpa catatan.
 - Dataset `missing` = belum ada (bukan lulus). Cek `docs/pending.md`.
+
+## 6b. Publish ops ke Postgres
+
+```powershell
+cd platform
+uv run publish-ops --dry-run
+uv run publish-ops --host 127.0.0.1 --user svc_etl --password <password>
+
+# atau lewat Prefect
+docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment run 'publish-ops/publish-ops'
+```
+
+Target: tabel `ops.pipeline_runs` dan `ops.dq_report` di Postgres. Upsert idempoten
+berdasarkan `run_id` / (`run_id`,`dataset`,`rule`). Butuh `001` + `002` sudah diterapkan.
 
 ## 7. Backup dan restore
 
@@ -126,7 +143,8 @@ uv run data-dictionary
 
 - Silver stream dan Gold A6 sekarang ada di MinIO Kesan; jalankan ulang `run-dq`
   untuk mengganti status lama `missing` dengan hasil validasi aktual.
-- Backup Postgres (`pg_dump`) belum; menunggu A7/D1 dan akses `5432`.
+- Backup Postgres (`pg_dump`) belum; Postgres lokal + `001`/`002` sudah siap untuk drill,
+  remote menunggu akses `5432`/A7.
 - Flow belum dijadwalkan (cron); masih dijalankan manual.
 - Kalender/weather memakai snapshot terakhir; backfill historis hanya dari Bronze.
 
@@ -136,5 +154,6 @@ uv run data-dictionary
 2. `uv run dim-ls` menampilkan 151/54/55.
 3. `uv run dq-report` punya run terbaru.
 4. `uv run dq-gate --include-warn` menunjukkan `BLOCKED` (bukti gate).
-5. `uv run backup-minio` sukses dan `verified=true`.
+5. `uv run publish-ops` sukses; `ops.pipeline_runs`/`ops.dq_report` terisi.
+6. `uv run backup-minio` sukses dan `verified=true`.
 6. Buka `http://127.0.0.1:4200` untuk run history.

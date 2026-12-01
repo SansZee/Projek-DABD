@@ -1,0 +1,23 @@
+﻿
+traffic-prefect-worker  | 09:54:33.596 | INFO    | Task run 'publish_task-7e6' - published pipeline_runs=5 
+dq_report=76 -> postgres/traffic
+traffic-prefect-worker  | 09:57:47.491 | INFO    | prefect.flow_runs.worker - Flow run 'myrtle-warthog' submitted to 
+infrastructure
+traffic-prefect-worker  | 09:57:49.353 | INFO    | Flow run 'myrtle-warthog' - Running 1 deployment pull step(s)
+traffic-prefect-worker  | 09:57:49.362 | INFO    | Flow run 'myrtle-warthog' - Executing deployment step: 
+set_working_directory
+traffic-prefect-worker  | 09:57:49.383 | INFO    | Flow run 'myrtle-warthog' - Deployment step 'set_working_directory' 
+completed successfully
+traffic-prefect-worker  | 09:57:49.415 | INFO    | Flow run 'myrtle-warthog' - All deployment steps completed 
+successfully
+traffic-prefect-worker  | 09:57:53.675 | INFO    | Flow run 'myrtle-warthog' - Beginning flow run 'myrtle-warthog' for 
+flow 'publish-ops'
+traffic-prefect-worker  | 09:57:53.687 | INFO    | Flow run 'myrtle-warthog' - View at 
+http://prefect-server:4200/runs/flow-run/33474521-e26f-4f49-bf69-6e0a7b9f7738
+traffic-prefect-worker  | 09:57:54.145 | INFO    | Task run 'publish_task-204' - published pipeline_runs=6 
+dq_report=76 -> postgres/traffic
+traffic-prefect-worker  | 09:57:54.150 | INFO    | Task run 'publish_task-204' - Finished in state Completed()
+traffic-prefect-worker  | 09:57:54.617 | INFO    | Flow run 'myrtle-warthog' - publish ops selesai
+traffic-prefect-worker  | 09:57:54.664 | INFO    | Flow run 'myrtle-warthog' - Finished in state Completed()
+
+

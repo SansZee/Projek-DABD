@@ -18,10 +18,11 @@ MinIO Kesan. Tidak perlu ubah aturan sebelum melihat hasilnya.
 
 - [ ] **Lineage stream + Gold** (`bronze stream → silver stream → gold`) — A4/A5/A6
       tersedia; hubungkan run_id dan bukti input/output pada flow.
-- [ ] **`pipeline_runs` di Postgres** — sekarang ditulis ke Delta
-      `ops/pipeline_runs`; kolomnya sudah mengikuti rencana + inputs/outputs/params.
-      Migrasi `002_ops_tables.sql` sudah dibuat & diuji lokal; menunggu ACC IIM lalu
-      apply, baru `publish-ops` bisa jalan.
+- [x] **`pipeline_runs` di Postgres (lokal)** — ditulis ke Delta `ops/pipeline_runs`,
+      lalu dipublikasikan ke `ops.pipeline_runs` lewat `publish-ops`; sudah diuji
+      7 run + 76 baris `dq_report`, upsert idempoten, ACL `svc_etl`/`svc_api` PASS.
+- [ ] **`pipeline_runs` di Postgres bersama** — apply `001`+`002` dan jalankan
+      `publish-ops` setelah ACC IIM.
 
 ## B8
 
@@ -35,7 +36,8 @@ MinIO Kesan. Tidak perlu ubah aturan sebelum melihat hasilnya.
 
 - [ ] IIM/Kesan ACC `docs/d1-decisions.md` (10 keputusan; terutama `violation_rate` dan F-07).
 - [ ] IIM apply `001_d1_marts_roles.sql` + `002_ops_tables.sql` di Postgres bersama.
-- [ ] Setelah ACC: `publish-ops` (Delta `ops.pipeline_runs`/`dq_report` → Postgres).
+- [x] `002` + `publish-ops` diuji di Postgres lokal (7 run, 76 DQ).
+- [ ] Setelah ACC + apply: jalankan `publish-ops` ke Postgres bersama.
 
 ## Keputusan yang harus disepakati
 

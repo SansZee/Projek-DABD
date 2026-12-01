@@ -15,6 +15,7 @@ import json
 import sys
 
 import pandas as pd
+import pyarrow as pa
 from deltalake import DeltaTable, write_deltalake
 
 from .bronze import s3_client
@@ -36,6 +37,25 @@ RUN_COLUMNS = [
     "params",
 ]
 
+# Skema eksplisit: tanpa ini pandas/pyarrow bisa menyimpulkan `error` sebagai
+# tipe null saat semua run sukses, lalu merge berikutnya gagal.
+PIPELINE_SCHEMA = pa.schema(
+    [
+        ("run_id", pa.string()),
+        ("flow", pa.string()),
+        ("status", pa.string()),
+        ("started_at", pa.string()),
+        ("ended_at", pa.string()),
+        ("rows_in", pa.int64()),
+        ("rows_out", pa.int64()),
+        ("error", pa.string()),
+        ("git_commit", pa.string()),
+        ("inputs", pa.string()),
+        ("outputs", pa.string()),
+        ("params", pa.string()),
+    ]
+)
+
 
 def now_iso() -> str:
     from datetime import datetime, timezone
@@ -55,11 +75,19 @@ def git_commit() -> str:
         return "unknown"
 
 
-def _upsert(settings: Settings, dataset: str, frame: pd.DataFrame, predicate: str) -> None:
+def _upsert(
+    settings: Settings,
+    dataset: str,
+    frame: pd.DataFrame,
+    predicate: str,
+    schema: pa.Schema | None = None,
+) -> None:
     uri = delta_uri(settings, "ops", dataset)
     options = storage_options(settings)
     if not DeltaTable.is_deltatable(uri, storage_options=options):
-        write_deltalake(uri, frame, mode="overwrite", storage_options=options)
+        write_deltalake(
+            uri, frame, mode="overwrite", storage_options=options, schema=schema
+        )
     else:
         (
             DeltaTable(uri, storage_options=options)
@@ -124,7 +152,13 @@ def record_run(
         ],
         columns=RUN_COLUMNS,
     )
-    _upsert(settings, "pipeline_runs", frame, "target.run_id = source.run_id")
+    _upsert(
+        settings,
+        "pipeline_runs",
+        frame,
+        "target.run_id = source.run_id",
+        schema=PIPELINE_SCHEMA,
+    )
 
     body = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
     client = s3_client(settings)

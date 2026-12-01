@@ -1,6 +1,6 @@
 # Testing dan Coverage (F-18)
 
-Diperbarui: 30 November 2026.
+Diperbarui: 1 Desember 2026.
 
 ## Perintah
 
@@ -13,11 +13,11 @@ uv run pytest --cov=traffic_platform --cov-report=term-missing
 ## Hasil
 
 ```
-49 passed in 2.82s
-TOTAL  1336 stmts  675 miss  49%
+55 passed in 4.83s
+TOTAL  1464 stmts  723 miss  51%
 ```
 
-Target rencana: **coverage ≥ 40%** — terpenuhi (49%).
+Target rencana: **coverage ≥ 40%** — terpenuhi (51%).
 
 | Modul | Cover | Catatan |
 |---|---:|---|
@@ -25,7 +25,8 @@ Target rencana: **coverage ≥ 40%** — terpenuhi (49%).
 | `governance.py` | 82% | validasi katalog + fake S3 |
 | `backup.py` | 74% | roundtrip backup/restore dengan fake S3 |
 | `dictionary.py` | 68% | render kamus + Avro |
-| `ops.py` | 64% | `record_run`, CLI runs/lineage |
+| `ops.py` | 65% | `record_run`, schema eksplisit, CLI runs/lineage |
+| `publish_ops.py` | 62% | mapping Delta→Postgres, upsert, dry-run |
 | `kafka_probe.py` | 59% | ringkasan sampel Avro |
 | `sources.py` | 51% | parsing sumber (fetch nyata tidak di-unit-test) |
 | `dimensions.py` | 47% | transform + filter manifest |
@@ -45,6 +46,8 @@ Target rencana: **coverage ≥ 40%** — terpenuhi (49%).
 - Aturan DQ, klasifikasi threshold, gate.
 - Backup/restore roundtrip + deteksi mismatch memakai fake S3.
 - Katalog governance dan render data dictionary.
+- Mapping `publish_ops`, upsert idempoten (fake cursor), dan dry-run.
+- Skema eksplisit `ops/pipeline_runs` (`error` bertipe string).
 
 **Tidak diuji otomatis (integration/manual):**
 
@@ -53,7 +56,8 @@ Target rencana: **coverage ≥ 40%** — terpenuhi (49%).
 - Fetch ATCS/BMKG/kalender via jaringan.
 - Spark Bronze/Silver (milik Kesan, butuh Kafka + image Spark).
 
-Integration manual tetap punya bukti di `docs/evidence.md` (B1–B8).
+Integration manual tetap punya bukti di `docs/evidence.md` (B1–B8), termasuk
+`publish-ops` ke Postgres lokal (7 run + 76 baris DQ).
 
 ## Reproduksi bukti
 

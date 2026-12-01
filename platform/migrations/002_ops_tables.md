@@ -24,7 +24,11 @@ Kolom mengikuti penulisnya:
 - `traffic_platform.ops.record_run` → `pipeline_runs`
 - `traffic_platform.dq.run_dataset` → `dq_report`
 
-## ACL
+## Catatan waktu
+
+Tidak ada constraint `ended_at >= started_at`. Jam dinding bisa mundur karena sinkronisasi
+NTP; data audit disimpan apa adanya. Durasi dihitung sebagai
+`greatest(ended_at - started_at, 0)` di sisi pembaca/laporan.
 
 - `svc_etl`: `SELECT, INSERT, UPDATE` pada kedua tabel (untuk `publish-ops`).
 - `svc_api`: `SELECT` (untuk `/health`, `/api/v1/quality`, audit).
@@ -32,6 +36,9 @@ Kolom mengikuti penulisnya:
 
 Tidak ada `DELETE` untuk aplikasi. Pembersihan retensi dilakukan job maintenance dengan
 role admin, bukan role layanan.
+
+`publish-ops` sudah diuji lokal: 7 baris `pipeline_runs` dan 76 baris `dq_report`
+masuk `ops.*`, upsert idempoten, flow Prefect Completed.
 
 ## Cara apply + test (lokal)
 

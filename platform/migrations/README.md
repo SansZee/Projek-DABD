@@ -46,6 +46,7 @@ Transaksi pengujian akan melakukan *rollback* terhadap baris data uji dan tabel 
 - [ ] Sepakati proses mana yang bertanggung jawab menulis tabel `prediction` C5 yang terpisah dan peran layanan mana yang akan digunakan.
 - [ ] Konfirmasikan apakah pengaturan koneksi MLflow dan Prefect mendukung skema khusus `mlflow` dan `prefect`. Skema tersebut dibuat untuk masing-masing peran layanan.
 - [ ] Untuk sementara, jangan masukkan `pipeline_runs` dan `dq_report` Postgres ke dalam migrasi ini. Sepakati penanggung jawab (*owner*) dan migrasi lanjutan untuk keduanya bersama Kayla.
+  - Usulan Kayla: owner Kayla, schema `ops`, migrasi `002_ops_tables.sql` (sudah diuji lokal). Lihat `docs/d1-decisions.md` D1-7. Menunggu ACC IIM.
 - [ ] Konfirmasikan kriteria penerimaan resmi F-07. Tabel tugas merujuk pada F-07, sedangkan `docs/coverage.md` menjelaskan F-07 sebagai riwayat Delta/*MERGE*/evolusi skema (*schema evolution*), yang terpisah dari DDL mart Postgres.
 - [ ] Konfirmasikan apakah dimensi kamera (*camera dimension*) di Postgres diperlukan sebelum menambahkan *foreign key*. Draf ini tidak menambahkannya karena dimensi tersebut saat ini berada di Delta.
 - [ ] Konfirmasikan bagaimana mekanisme pembaruan setiap 15 menit dan retensi data selama 365 hari yang telah didokumentasikan akan diterapkan. DDL ini tidak mengimplementasikan penjadwal (*scheduler*), partisi (*partitioning*), maupun pembersihan data (*cleanup*).

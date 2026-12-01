@@ -17,6 +17,7 @@ Indeks dokumen proyek. Mulai dari sini kalau bingung harus buka yang mana.
 | [`evidence.md`](evidence.md) | indeks bukti per tugas (B1–B9) |
 | [`coverage.md`](coverage.md) | peta F-01..F-20 → bukti dan status jujur |
 | [`pending.md`](pending.md) | daftar yang menunggu Kesan/IIM |
+| [`d1-decisions.md`](d1-decisions.md) | usulan jawaban keputusan D1 (menunggu ACC) |
 | [`untuk-laptop-data.md`](untuk-laptop-data.md) | catatan mesin platform (dari Kesan) |
 
 ## Aturan singkat

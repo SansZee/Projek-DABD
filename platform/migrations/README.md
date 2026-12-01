@@ -4,10 +4,16 @@
 
 Draf ini hanya mencakup lima tabel mart dan empat peran layanan (*service roles*). Draf ini tidak membuat tabel `pipeline_runs`, `dq_report`, maupun tabel `prediction` untuk inferensi ML.
 
+Migrasi lanjutan `002_ops_tables.sql` (owner: Kayla) menambahkan `ops.pipeline_runs` dan
+`ops.dq_report`; lihat `002_ops_tables.md`. Tabel `prediction` tetap di luar cakupan.
+
 ## File
 
 - `001_d1_marts_roles.sql`: skema mart, tabel, peran layanan, dan ACL awal.
 - `test_d1_acl.sql`: pengujian singkat ACL secara transaksional (*transactional ACL smoke test*); seluruh data pengujian akan di-*rollback*.
+- `002_ops_tables.sql` (Kayla): schema `ops`, `pipeline_runs`, `dq_report`, index, dan ACL.
+- `test_002_acl.sql` (Kayla): uji ACL `ops` secara transaksional.
+- `002_ops_tables.md` (Kayla): alasan, kolom, dan cara apply/test.
 
 Migrasi ini sengaja tidak mengatur kata sandi. Jalankan migrasi menggunakan administrator bootstrap Postgres, kemudian atur kata sandi setiap layanan melalui mekanisme aman di luar proses migrasi (*secure, out-of-band mechanism*).
 

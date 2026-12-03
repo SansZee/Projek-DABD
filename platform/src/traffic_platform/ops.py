@@ -85,9 +85,11 @@ def _upsert(
     uri = delta_uri(settings, "ops", dataset)
     options = storage_options(settings)
     if not DeltaTable.is_deltatable(uri, storage_options=options):
-        write_deltalake(
-            uri, frame, mode="overwrite", storage_options=options, schema=schema
-        )
+        if schema is not None:
+            table = pa.Table.from_pandas(frame, schema=schema, preserve_index=False)
+            write_deltalake(uri, table, mode="overwrite", storage_options=options)
+        else:
+            write_deltalake(uri, frame, mode="overwrite", storage_options=options)
     else:
         (
             DeltaTable(uri, storage_options=options)

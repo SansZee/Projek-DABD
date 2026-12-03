@@ -113,9 +113,21 @@ docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment ru
 docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment run 'run-dq/run-dq' --param include_warn=true
 ```
 
+## Uji lokal `[LOCAL]`
+
+Replay penuh Kafka nyata ke bucket `traffic-local` (tanpa menyentuh kanonik):
+
+- `violation`: 1.233 baris, semua aturan pass.
+- `vehicle_seen`: 42.645 baris, semua aturan pass.
+- `cross_dataset_facts`: 16/16 kamera-jam pass.
+- `dim_camera`: 20 warning `adm4_coverage` (13,16%); bukan error.
+- Gate default: **PASS**; `--include-warn`: **BLOCKED** karena warning `dim_camera`.
+
+Bukti: `platform/evidence/local/`. Label `[LOCAL]` wajib dipertahankan sampai
+dijalankan pada Silver/Gold kanonik.
+
 ## Batasan
 
-- Aturan stream dan cross-dataset belum dijalankan pada gabungan MinIO setelah A6;
-  status sebelum rerun tidak boleh dianggap `pass`.
+- Hasil `[LOCAL]` berasal dari replay Kafka ke `traffic-local`, bukan Silver/Gold kanonik.
 - `dq_report` disimpan di Delta. Publikasi ke Postgres untuk `/api/v1/quality`
   diserahkan ke D (IIM) setelah mart tersedia.

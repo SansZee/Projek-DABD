@@ -41,6 +41,8 @@ backup-minio = "traffic_platform.backup:main_backup"
 restore-minio = "traffic_platform.backup:main_restore"
 data-dictionary = "traffic_platform.dictionary:main"
 publish-ops = "traffic_platform.publish_ops:main"
+pg-backup = "traffic_platform.pg_backup:main"
+local-build = "traffic_platform.local_mirror:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -12,8 +12,8 @@ Jangan menaikkan status tanpa artefak yang bisa dibuka orang lain.
 | F-05 | Watermark/dedup/DLQ + query before/after | Kesan | **selesai** | duplikat tetap 849; record rusak DLQ 0→1; `platform/spark/silver_stream.py` |
 | F-06 | Struktur Delta 3 layer + query per layer | Kesan | sebagian | Bronze 1.241, Silver stream/dimensi, 5 Gold A6 tables ada; batch Bronze Kayla belum disalin ke MinIO platform |
 | F-07 | `DESCRIBE HISTORY` + demo MERGE + schema evolution | Kesan/IIM | sebagian | MERGE `dim_*` dan Gold rerun ada; bukti `DESCRIBE HISTORY`/schema evolution belum dihimpun |
-| F-08 | Report DQ + quarantine + threshold | Kayla | sebagian | aturan B6 ada; rerun report terhadap Silver stream + Gold lokal dan bukti threshold masih perlu |
-| F-09 | `catalog.yaml` + `lineage/{run_id}.json` + `publish-ops` | Kayla | **selesai** | `governance/catalog.yaml`, `lineage/*.json`, `docs/evidence.md` (B7); `publish-ops` 7 run/76 DQ lokal |
+| F-08 | Report DQ + quarantine + threshold | Kayla | sebagian | `[LOCAL]` stream 1.233 violation + 42.645 vehicle pass; cross 16/16 pass; gate default PASS, include-warn BLOCKED; kanonik menunggu Silver/Gold Kesan |
+| F-09 | `catalog.yaml` + `lineage/{run_id}.json` + `publish-ops` | Kayla | **selesai** | `governance/catalog.yaml`, `lineage/*.json`, `docs/evidence.md` (B7); `publish-ops` 7 run/76 DQ lokal; `[LOCAL]` lineage stream/Gold |
 | F-10 | DDL mart + OpenAPI + contoh 200/400/401/403 | IIM | sebagian | D1 lima mart + role/ACL diterapkan; A7 mengisi 4 mart (traffic, violation, daily, freshness); OpenAPI/API dan contoh respons belum |
 | F-11 | MLflow 2 run + laporan test set | Bagus | belum | — |
 | F-12 | Tabel `prediction` + log inference + input ditolak | Bagus | belum | — |
@@ -21,8 +21,8 @@ Jangan menaikkan status tanpa artefak yang bisa dibuka orang lain.
 | F-14 | Export metrik + log JSON + dashboard ops | IIM | belum | — |
 | F-15 | Config alert + log notifikasi + timeline | IIM | belum | — |
 | F-16 | Access matrix + tes 401/403 + audit log | IIM | belum | Caddy TLS self-signed ada; auth API/role test belum |
-| F-17 | Manifest backup + perintah restore + checksum | Kayla | sebagian | `docs/backup.md`, `platform/evidence/b8/`; MinIO selesai, Postgres menunggu A7/D1 |
-| F-18 | Laporan pytest + coverage | semua | **selesai** | 55 test pass, coverage **51%**; `docs/testing.md`, `platform/evidence/f18/` |
+| F-17 | Manifest backup + perintah restore + checksum | Kayla | sebagian | `docs/backup.md`, `platform/evidence/b8/`; MinIO selesai; Postgres lokal `[LOCAL]` 7 run/76 DQ verified, bersama menunggu A7/D1/5432 |
+| F-18 | Laporan pytest + coverage | semua | **selesai** | 60 test pass, coverage **48%**; `docs/testing.md`, `platform/evidence/f18/` |
 | F-19 | CSV/grafik benchmark + analisis | Kesan | sebagian | `docs/bench/stream.csv` + ADR-01/03; grafik dan analisis tertulis belum |
 | F-20 | README, ADR-01..05, runbook, evidence index, demo | semua | sebagian | `docs/README.md`, `docs/evidence.md`, `docs/data_dictionary.md`, `docs/coverage.md`, `docs/adr/ADR-02-storage.md`, `docs/adr/ADR-05-recovery.md`, `docs/runbook.md`; demo/video belum |
 

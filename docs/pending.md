@@ -1,23 +1,25 @@
 # Pending — menunggu Kesan / IIM
 
-Diperbarui: 1 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
+Diperbarui: 2 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
 
 ## B6 yang belum lengkap
 
-- [ ] **Rerun DQ stream** `violation` dan `vehicle_seen` — tabel Silver A4/A5 sudah
-      tersedia di MinIO Kesan; report B6 belum dijalankan ulang pada data gabungan.
-- [ ] **Rerun cross-dataset** `fact_vehicle_pass >= fact_violation` per kamera/jam —
-      Gold A6 sekarang tersedia; simpan hasil pass/fail, jangan klaim sebelum diuji.
-- [ ] **Publikasi `dq_report` ke Postgres** untuk `/api/v1/quality` — butuh D1
-      (IIM) dan akses Postgres.
+- [x] **`[LOCAL]` DQ stream** `violation` & `vehicle_seen` — replay penuh Kafka
+      (1.233 + 42.645 pesan) ke `traffic-local`; semua aturan pass.
+- [x] **`[LOCAL]` cross-dataset** `fact_vehicle_pass >= fact_violation` — 16/16
+      kamera-jam pass setelah semua pesan diambil.
+- [ ] **Rerun pada Silver/Gold kanonik** milik Kesan; hasil lokal bukan pengganti.
+- [ ] **Publikasi `dq_report` ke Postgres bersama** untuk `/api/v1/quality` — lokal
+      sudah, bersama menunggu ACC/apply.
 
-Tindakan: jalankan `uv run dq-run` lagi pada konfigurasi platform yang menunjuk ke
-MinIO Kesan. Tidak perlu ubah aturan sebelum melihat hasilnya.
+Tindakan kanonik: jalankan `dq-run` di platform setelah Silver/Gold Kesan tersedia.
 
 ## B7 yang belum lengkap
 
-- [ ] **Lineage stream + Gold** (`bronze stream → silver stream → gold`) — A4/A5/A6
-      tersedia; hubungkan run_id dan bukti input/output pada flow.
+- [x] **`[LOCAL]` Lineage stream + Gold** — run `local-20261202T053548Z-e31262`
+      mencatat input Kafka dan output Silver/Gold lokal, marker `[LOCAL]`.
+- [ ] **Lineage stream + Gold kanonik** (`bronze stream → silver stream → gold`) —
+      hubungkan `run_id` A4/A5/A6/A7 milik Kesan.
 - [x] **`pipeline_runs` di Postgres (lokal)** — ditulis ke Delta `ops/pipeline_runs`,
       lalu dipublikasikan ke `ops.pipeline_runs` lewat `publish-ops`; sudah diuji
       7 run + 76 baris `dq_report`, upsert idempoten, ACL `svc_etl`/`svc_api` PASS.
@@ -28,8 +30,9 @@ MinIO Kesan. Tidak perlu ubah aturan sebelum melihat hasilnya.
 
 - [x] Backup + restore **MinIO** — 128 objek / 806.263 byte, restore `verified=true`,
       `mismatch=0`. Lihat `docs/backup.md`.
-- [ ] `pg_dump` + restore Postgres — Postgres lokal sudah siap (001+002); drill lokal bisa
-      dikerjakan. Remote menunggu akses `5432`/A7.
+- [x] `pg_dump` + restore Postgres **lokal** — 7 run + 76 DQ match, `verified=true`;
+      mart 0 karena A7 belum jalan lokal. Lihat `docs/backup.md` `[LOCAL]`.
+- [ ] `pg_dump` + restore Postgres **bersama** — ulangi setelah A7 + akses `5432`/ACC D1.
 - [ ] Backup checkpoint Spark/Kafka — butuh job stream berjalan.
 
 ## D1 — menunggu ACC

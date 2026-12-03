@@ -114,6 +114,16 @@ uv run restore-minio --manifest evidence\b8\backup-<stamp>.json --target traffic
 - Restore ke `traffic` hanya saat bencana; ke `traffic-restore` untuk drill.
 - Detail: `docs/backup.md`.
 
+Postgres lokal:
+
+```powershell
+cd platform
+uv run pg-backup
+```
+
+Menghasilkan dump + restore ke `traffic_restore` dan membandingkan checksum
+`mart.*` + `ops.*`. Semua artefak ditandai `[LOCAL]`.
+
 ## 8. Backfill dan governance
 
 ```powershell
@@ -124,6 +134,23 @@ uv run dim-ls --fingerprint
 uv run catalog-check --storage
 uv run data-dictionary
 ```
+
+## 8c. `[LOCAL]` mirror stream + DQ
+
+Hanya untuk laptop pengembangan; tidak menyentuh bucket kanonik.
+
+```powershell
+cd platform
+uv run local-build --max-messages 100000 --timeout 180
+
+$env:MINIO_BUCKET = 'traffic-local'
+uv run dq-run
+uv run dq-report --all-rules
+uv run dq-gate
+```
+
+Target: Silver `traffic-local/silver/traffic.*`, Gold `traffic-local/gold/fact_*`,
+report `traffic-local/silver/dq_report`. Semua `[LOCAL]`.
 
 ## 9. Troubleshooting
 

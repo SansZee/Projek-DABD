@@ -13,11 +13,11 @@ uv run pytest --cov=traffic_platform --cov-report=term-missing
 ## Hasil
 
 ```
-55 passed in 4.83s
-TOTAL  1464 stmts  723 miss  51%
+60 passed in 4.81s
+TOTAL  1724 stmts  893 miss  48%
 ```
 
-Target rencana: **coverage ≥ 40%** — terpenuhi (51%).
+Target rencana: **coverage ≥ 40%** — terpenuhi (48%).
 
 | Modul | Cover | Catatan |
 |---|---:|---|
@@ -27,6 +27,8 @@ Target rencana: **coverage ≥ 40%** — terpenuhi (51%).
 | `dictionary.py` | 68% | render kamus + Avro |
 | `ops.py` | 65% | `record_run`, schema eksplisit, CLI runs/lineage |
 | `publish_ops.py` | 62% | mapping Delta→Postgres, upsert, dry-run |
+| `pg_backup.py` | 33% | perbandingan checksum; drill butuh Docker |
+| `local_mirror.py` | 36% | dedup, event_time, fact lokal; consume Kafka diuji manual |
 | `kafka_probe.py` | 59% | ringkasan sampel Avro |
 | `sources.py` | 51% | parsing sumber (fetch nyata tidak di-unit-test) |
 | `dimensions.py` | 47% | transform + filter manifest |
@@ -47,6 +49,8 @@ Target rencana: **coverage ≥ 40%** — terpenuhi (51%).
 - Backup/restore roundtrip + deteksi mismatch memakai fake S3.
 - Katalog governance dan render data dictionary.
 - Mapping `publish_ops`, upsert idempoten (fake cursor), dan dry-run.
+- Perbandingan checksum `pg_backup` (match/mismatch).
+- `[LOCAL]` dedup event, konversi `event_time`, dan pembentukan fact lokal.
 - Skema eksplisit `ops/pipeline_runs` (`error` bertipe string).
 
 **Tidak diuji otomatis (integration/manual):**

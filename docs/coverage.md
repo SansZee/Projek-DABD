@@ -14,7 +14,7 @@ Jangan menaikkan status tanpa artefak yang bisa dibuka orang lain.
 | F-07 | `DESCRIBE HISTORY` + demo MERGE + schema evolution | Kesan/IIM | sebagian | MERGE `dim_*` dan Gold rerun ada; bukti `DESCRIBE HISTORY`/schema evolution belum dihimpun |
 | F-08 | Report DQ + quarantine + threshold | Kayla | sebagian | `[LOCAL]` stream 1.233 violation + 42.645 vehicle pass; cross 16/16 pass; gate default PASS, include-warn BLOCKED; kanonik menunggu Silver/Gold Kesan |
 | F-09 | `catalog.yaml` + `lineage/{run_id}.json` + `publish-ops` | Kayla | **selesai** | `governance/catalog.yaml`, `lineage/*.json`, `docs/evidence.md` (B7); `publish-ops` 7 run/76 DQ lokal; `[LOCAL]` lineage stream/Gold |
-| F-10 | DDL mart + OpenAPI + contoh 200/400/401/403 | IIM | sebagian | D1 lima mart + role/ACL diterapkan; A7 mengisi 4 mart (traffic, violation, daily, freshness); OpenAPI/API dan contoh respons belum |
+| F-10 | DDL mart + OpenAPI + contoh 200/400/401/403 | IIM | sebagian | API FastAPI lokal: 4 endpoint baca, OpenAPI, `/health`, `/metrics`; tes API 8/8 dan smoke container lulus (`platform/tests/test_api.py`, `docs/runbook.md`). Mart traffic/violations/predictions masih kosong di Postgres lokal; contoh 200/400 diuji, sedangkan 401/403 menunggu auth F-16. |
 | F-11 | MLflow 2 run + laporan test set | Bagus | belum | — |
 | F-12 | Tabel `prediction` + log inference + input ditolak | Bagus | belum | — |
 | F-13 | Walkthrough Streamlit + query pembanding | IIM/Bagus | belum | — |

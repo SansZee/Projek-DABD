@@ -1,6 +1,6 @@
 # Data Dictionary — Traffic Violation Mesh
 
-Dibuat: 2026-11-30. Sumber: `governance/catalog.yaml`, skema Delta di MinIO, dan `schema/*.avsc`.
+Dibuat: 2026-12-06. Sumber: `governance/catalog.yaml`, skema Delta di MinIO, dan `schema/*.avsc`.
 
 Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 
@@ -27,7 +27,7 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 | `gold_agg_violation_hourly` | gold | active | `s3://traffic/gold/agg_violation_hourly` | camera_id + hour_start + rule + kind | per run Gold | 365 hari | internal | kesan |
 | `gold_features_camera_hourly` | gold | active | `s3://traffic/gold/features_camera_hourly` | camera_id + hour_start | per run Gold | 365 hari | internal | bagus |
 | `gold_prediction` | gold | planned | `s3://traffic/gold/prediction` | camera_id + hour_start + model_version | per jam | 180 hari | internal | bagus |
-| `postgres_mart` | serving | active | `postgres://traffic/mart_*` | bervariasi per mart | per publish | 365 hari | internal | iim |
+| `postgres_mart` | serving | active | `postgres://traffic/mart_*` | bervariasi per mart | 15 menit | 365 hari untuk mart traffic/violation/daily; 180 hari untuk mart_predictions; mart_freshness adalah state terbaru | internal | iim |
 
 ## Dataset aktif
 

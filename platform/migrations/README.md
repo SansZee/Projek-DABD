@@ -1,51 +1,138 @@
-* [ ] 
+# D1 — Migrasi Postgres dan Retensi Mart
 
-# Draf Migrasi Postgres D1
+Status kontrak: **disepakati tim per 6 Desember 2026**. DDL inti D1 mencakup lima
+mart dan empat service role. `pipeline_runs` dan `dq_report` tetap dipisah ke
+migrasi `002_ops_tables.sql` milik Kayla.
 
-**Status:** draf; jangan terapkan ke database bersama sebelum seluruh keputusan yang masih terbuka di bawah ini dikonfirmasi.
+Persetujuan dosen untuk pemetaan F-07/F-10 masih perlu dikonfirmasi; hal tersebut
+tidak mengubah batas teknis D1 yang disepakati tim.
 
-Draf ini hanya mencakup lima tabel mart dan empat peran layanan (*service roles*). Draf ini tidak membuat tabel `pipeline_runs`, `dq_report`, maupun tabel `prediction` untuk inferensi ML.
+## Kontrak mart
 
-## File
+| Tabel | Sumber dan grain | Kolom/kebijakan |
+|---|---|---|
+| `mart.mart_traffic_hourly` | `gold/features_camera_hourly`; `(camera_id, hour_start)` | `vehicle_count` menghitung kendaraan unik per jam, semua kelas |
+| `mart.mart_violation_hourly` | `gold/agg_violation_hourly`; `(camera_id, hour_start, rule, kind)` | `count` berasal dari `violation_count` |
+| `mart.mart_camera_daily` | Agregasi fakta Gold; `(camera_id, date)` | `countDistinct(event_id)` untuk kendaraan/pelanggaran; rasio 0–1, `NULL` jika `vehicles = 0` |
+| `mart.mart_predictions` | `gold/prediction` C5; `(camera_id, hour_start, model_version)` | prediksi valid terbaru; `predicted_count`; Gold menyimpan histori lengkap |
+| `mart.mart_freshness` | Maksimum waktu event/fitur per dataset; `dataset` | state terbaru, tidak ikut retensi |
 
-- `001_d1_marts_roles.sql`: skema mart, tabel, peran layanan, dan ACL awal.
-- `test_d1_acl.sql`: pengujian singkat ACL secara transaksional (*transactional ACL smoke test*); seluruh data pengujian akan di-*rollback*.
+Waktu menggunakan `Asia/Jakarta`: `hour_start` adalah instant awal jam WIB yang
+disimpan sebagai `TIMESTAMPTZ`; `date` adalah tanggal kalender WIB. API menyajikan
+timestamp dengan offset `+07:00`. Dimensi kamera tetap di Delta, tanpa foreign key
+Postgres.
 
-Migrasi ini sengaja tidak mengatur kata sandi. Jalankan migrasi menggunakan administrator bootstrap Postgres, kemudian atur kata sandi setiap layanan melalui mekanisme aman di luar proses migrasi (*secure, out-of-band mechanism*).
+Retensi mart: 365 hari untuk `mart_traffic_hourly`, `mart_violation_hourly`, dan
+`mart_camera_daily`; 180 hari untuk `mart_predictions` sesuai retensi Gold. Batas
+dibandingkan dengan `<`, jadi baris tepat pada batas umur masih disimpan.
 
-**Jangan pernah menggunakan akun bootstrap di dalam aplikasi.**
+## Matriks role dan ACL
 
-## Validasi Lokal
+| Role | Hak akses |
+|---|---|
+| `svc_etl` | `SELECT`, `INSERT`, `UPDATE` pada mart; tanpa `DELETE` |
+| `svc_api` | `SELECT` pada mart |
+| `svc_mlflow` | memiliki schema `mlflow`; tidak punya akses mart |
+| `svc_prefect` | memiliki schema `prefect`; tidak punya akses mart; Prefect demo tetap SQLite |
+| `svc_retention` | role tambahan non-superuser; `SELECT` dan `DELETE` hanya pada empat mart historis, tanpa `INSERT`/`UPDATE` dan tanpa akses `mart_freshness` |
 
-Dari direktori utama project, pastikan layanan Postgres lokal melalui Docker Compose sedang berjalan. Sesuaikan nama database dan pengguna bootstrap apabila berbeda dari nilai default berikut:
+`svc_retention` menjalankan cleanup bulanan. Jangan memakai akun bootstrap/superuser
+di aplikasi. Password semua role diatur terpisah melalui `\password` atau secret
+store; jangan simpan password di migrasi, dokumentasi, atau Git.
+
+## File dan urutan
+
+1. `001_d1_marts_roles.sql` — lima mart dan empat role sesuai tugas D1.
+2. `002_ops_tables.sql` — `ops.pipeline_runs` dan `ops.dq_report` (owner Kayla).
+3. `003_retention_role.sql` — role maintenance least-privilege.
+4. `004_mart_contract_constraints.sql` — batas atas `violation_rate` 1. Migrasi ini
+   sengaja forward-only karena `001` sudah pernah diterapkan pada Postgres lokal.
+5. `test_d1_acl.sql`, `test_002_acl.sql`, `test_retention_acl.sql` — uji ACL
+   transaksional; fixture test di-rollback.
+6. `platform/ops/retention_cleanup.sql` — cleanup mart yang dijalankan sebagai
+   `svc_retention`; bukan migrasi skema dan belum menjadwalkan cron/Prefect.
+
+`CREATE TABLE IF NOT EXISTS` tidak menyamakan struktur tabel lama. Setelah migrasi
+diterapkan pada database bersama, jangan mengubah migrasi yang sudah dipakai; buat
+migrasi baru.
+
+## Validasi pada Postgres lokal
+
+Jalankan perintah dari root proyek. Mulai Postgres lokal terlebih dahulu:
+
+```powershell
+docker compose up -d postgres
+docker compose ps postgres
+```
+
+Database baru: apply migrasi berurutan. Jika `001`/`002` sudah pernah diterapkan,
+jangan ulangi tanpa memeriksa status dan cukup jalankan migrasi yang belum diterapkan.
 
 ```powershell
 Get-Content .\platform\migrations\001_d1_marts_roles.sql -Raw |
   docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
-
-Get-Content .\platform\migrations\test_d1_acl.sql -Raw |
+Get-Content .\platform\migrations\002_ops_tables.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\003_retention_role.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\004_mart_contract_constraints.sql -Raw |
   docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
 ```
 
-Pengujian ACL menggunakan `SET ROLE`, sehingga pengujian ini memeriksa hak akses (*privileges*), tetapi tidak menguji autentikasi menggunakan kata sandi.
+Jalankan test setelah migrasi:
 
-Setelah kata sandi dikonfigurasi, lakukan pengujian koneksi secara terpisah menggunakan masing-masing peran layanan.
+```powershell
+Get-Content .\platform\migrations\test_d1_acl.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\test_002_acl.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\test_retention_acl.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+```
 
-Transaksi pengujian akan melakukan *rollback* terhadap baris data uji dan tabel sementara yang dibuat selama pengujian.
+Semua test memakai transaksi dan `ROLLBACK`; migrasi sendiri melakukan perubahan
+DDL/role. Test ACL `SET ROLE` membuktikan privilege, bukan autentikasi password.
+Atur password secara interaktif, lalu coba koneksi aktual role sebelum menyatakan
+D1 lulus. Jangan tempel password ke command history atau chat:
 
-## Keputusan yang Masih Perlu Dikonfirmasi
+```powershell
+docker compose exec postgres psql -U traffic -d traffic
+# Di prompt psql:
+\password svc_retention
+```
 
-- [ ] Konfirmasikan pemetaan sumber data mart (*mart source mapping*), tingkat granularitas data (*grain*), dan kolom akhir bersama Kesan dan Kayla.
-- [ ] Konfirmasikan zona waktu (`timezone`) untuk `hour_start` dan zona waktu yang digunakan dalam menentukan nilai `date`.
-- [ ] Tentukan apakah `violation_rate` direpresentasikan sebagai rasio atau persentase, serta nilai yang digunakan ketika `vehicles` bernilai nol. Draf ini mengizinkan nilai `NULL` dan nilai non-negatif.
-- [ ] Konfirmasikan apakah `mart_predictions` hanya menyimpan nilai terbaru untuk setiap kombinasi kamera/jam/model (sesuai primary key saat ini) atau menyimpan seluruh riwayat prediksi.
-- [ ] Sepakati proses mana yang bertanggung jawab menulis tabel `prediction` C5 yang terpisah dan peran layanan mana yang akan digunakan.
-- [ ] Konfirmasikan apakah pengaturan koneksi MLflow dan Prefect mendukung skema khusus `mlflow` dan `prefect`. Skema tersebut dibuat untuk masing-masing peran layanan.
-- [ ] Untuk sementara, jangan masukkan `pipeline_runs` dan `dq_report` Postgres ke dalam migrasi ini. Sepakati penanggung jawab (*owner*) dan migrasi lanjutan untuk keduanya bersama Kayla.
-- [ ] Konfirmasikan kriteria penerimaan resmi F-07. Tabel tugas merujuk pada F-07, sedangkan `docs/coverage.md` menjelaskan F-07 sebagai riwayat Delta/*MERGE*/evolusi skema (*schema evolution*), yang terpisah dari DDL mart Postgres.
-- [ ] Konfirmasikan apakah dimensi kamera (*camera dimension*) di Postgres diperlukan sebelum menambahkan *foreign key*. Draf ini tidak menambahkannya karena dimensi tersebut saat ini berada di Delta.
-- [ ] Konfirmasikan bagaimana mekanisme pembaruan setiap 15 menit dan retensi data selama 365 hari yang telah didokumentasikan akan diterapkan. DDL ini tidak mengimplementasikan penjadwal (*scheduler*), partisi (*partitioning*), maupun pembersihan data (*cleanup*).
+## Menjalankan cleanup
 
-`CREATE TABLE IF NOT EXISTS` tidak akan menyelaraskan struktur tabel yang sudah ada apabila definisinya berbeda.
+Setelah migrasi `003`/`004` dan ACL test lulus, atur password `svc_retention`
+secara aman, lalu jalankan script berikut melalui `psql` sebagai role itu:
 
-Tinjau database tujuan sebelum menerapkan draf ini ke lingkungan bersama (*shared environment*) atau lingkungan persisten (*persistent environment*).
+```powershell
+Get-Content .\platform\ops\retention_cleanup.sql -Raw |
+  docker compose exec -T postgres psql -U svc_retention -d traffic -v ON_ERROR_STOP=1
+```
+
+Script menghapus data lama per tabel dalam satu transaksi. Jangan menjalankannya
+ke database bersama sebelum IIM dan pemilik database menyepakati target dan backup.
+Scheduling bulanan belum termasuk dalam DDL/script ini dan harus dicatat terpisah.
+
+## Validasi dan status deployment
+
+- `001`, `002`, `003`, dan `004` serta test ACL terkait sudah lulus pada Postgres
+  lokal 16.16. `002` milik Kayla diterapkan ke database Compose aktif setelah
+  koordinasi pada 6 Desember. `publish-ops` kemudian dijalankan ke database Compose
+  lokal: 3 `pipeline_runs` dan 19 `dq_report`; publish ulang mempertahankan jumlah
+  3/19. Perintah dijalankan dari host ke `127.0.0.1` dengan role `svc_etl`.
+- Cleanup SQL lulus uji pada Postgres sementara: baris expired terhapus, baris
+  dalam retensi tetap, dan freshness tidak tersentuh.
+- Login TCP/password `svc_retention` dan ACL aktual lulus di Postgres Compose lokal:
+  SELECT/DELETE hanya pada empat mart historis; INSERT/UPDATE dan SELECT freshness
+  ditolak. Password disimpan di `platform/.env` yang di-gitignore.
+- Cleanup aktual dijalankan via TCP sebagai `svc_retention`: preflight menemukan
+  0 baris expired, 0 baris terhapus pada tiap mart, dan `mart_freshness` tetap 0/0.
+- Deployment Prefect lokal `retention-cleanup` aktif pada tanggal 1 pukul 03.00 WIB
+  (`0 3 1 * *`, `Asia/Jakarta`); smoke test Completed dengan 0 baris terhapus.
+- Schedule untuk database bersama belum dibuat.
+- `001`–`004` belum boleh diterapkan ke Postgres bersama sampai target database,
+  backup, dan akses terbatas Tailscale disetujui. Jangan membuka port Postgres ke
+  jaringan publik.
+- F-10 masih mencakup API/OpenAPI di luar DDL D1; F-07 Delta adalah bukti terpisah.

@@ -2,6 +2,39 @@
 
 BEGIN;
 
+DO $$
+DECLARE
+    table_name TEXT;
+BEGIN
+    FOREACH table_name IN ARRAY ARRAY[
+        'mart.mart_traffic_hourly',
+        'mart.mart_violation_hourly',
+        'mart.mart_camera_daily',
+        'mart.mart_predictions',
+        'mart.mart_freshness'
+    ] LOOP
+        IF NOT has_table_privilege('svc_etl', table_name, 'SELECT')
+           OR NOT has_table_privilege('svc_etl', table_name, 'INSERT')
+           OR NOT has_table_privilege('svc_etl', table_name, 'UPDATE')
+           OR has_table_privilege('svc_etl', table_name, 'DELETE') THEN
+            RAISE EXCEPTION 'Unexpected svc_etl ACL on %', table_name;
+        END IF;
+
+        IF NOT has_table_privilege('svc_api', table_name, 'SELECT')
+           OR has_table_privilege('svc_api', table_name, 'INSERT')
+           OR has_table_privilege('svc_api', table_name, 'UPDATE')
+           OR has_table_privilege('svc_api', table_name, 'DELETE') THEN
+            RAISE EXCEPTION 'Unexpected svc_api ACL on %', table_name;
+        END IF;
+    END LOOP;
+
+    IF has_schema_privilege('svc_mlflow', 'mart', 'USAGE')
+       OR has_schema_privilege('svc_prefect', 'mart', 'USAGE') THEN
+        RAISE EXCEPTION 'svc_mlflow or svc_prefect unexpectedly has mart schema access';
+    END IF;
+END
+$$;
+
 SET LOCAL ROLE svc_etl;
 INSERT INTO mart.mart_traffic_hourly (camera_id, hour_start, vehicle_count)
 VALUES ('__d1_acl_test__', TIMESTAMPTZ '2000-01-01 00:00:00+00', 1)

@@ -1,29 +1,33 @@
-# D1 — Lembar Keputusan (Usulan Kayla)
+# D1 — Lembar Keputusan
 
-Status: **usulan, menunggu ACC IIM/Kesan**. Bukan keputusan final.
-Tanggal: 1 Desember 2026.
+Status: **kontrak teknis disepakati tim per 6 Desember 2026**. Persetujuan dosen
+untuk batas penerimaan F-07/F-10 masih perlu dikonfirmasi.
+Tanggal usulan awal: 1 Desember 2026; keputusan diperbarui 6 Desember 2026.
 Rujukan: `platform/migrations/README.md` baris 34–45, `001_d1_marts_roles.sql`,
 `002_ops_tables.sql`, `platform/spark/build_gold.py`, `platform/spark/publish_marts.py`.
 
-Tujuan: mempersempit 10 keputusan terbuka D1 menjadi jawaban yang bisa disetujui
-atau dikoreksi, tanpa perlu rapat dari nol.
+Tujuan: mencatat keputusan kontrak, migrasi, role/ACL, dan retensi D1 yang menjadi
+dasar implementasi. Jangan menerapkan migrasi ke Postgres bersama sebelum target
+database, backup, dan akses privatnya disetujui.
 
-| ID | Keputusan | Usulan | ACC |
+| ID | Keputusan | Hasil yang disepakati | Status |
 |---|---|---|---|
-| D1-1 | Mart source mapping, grain, kolom | lihat §1 | Kesan + IIM |
-| D1-2 | Timezone `hour_start`/`date` | `Asia/Jakarta` | IIM |
-| D1-3 | Arti `violation_rate` | rasio 0–1; `NULL` saat penyebut 0 di mart | IIM + Kayla |
-| D1-4 | `mart_predictions`: histori vs terbaru | terbaru per PK; histori di Gold/MLflow | Bagus + IIM |
-| D1-5 | Penulis tabel `prediction` C5 | Bagus (Gold); publish mart oleh `svc_etl` | Bagus + IIM |
-| D1-6 | Skema `mlflow`/`prefect` | pakai skema khusus yang sudah dibuat | IIM + Bagus |
-| D1-7 | `pipeline_runs` + `dq_report` | owner Kayla; migrasi `002`; schema `ops` | IIM |
-| D1-8 | Definisi F-07 | Delta history/MERGE/schema evolution; DDL PG = F-10 | Kesan + IIM |
-| D1-9 | `dim_camera` di Postgres + FK | tidak; dimensi tetap di Delta, tanpa FK | IIM |
-| D1-10 | Refresh 15 menit + retensi 365 hari | di luar DDL; Prefect/cron + job maintenance | IIM |
+| D1-1 | Mart source mapping, grain, kolom | lihat §1 | Disepakati Kesan, Kayla, Bagus, IIM |
+| D1-2 | Timezone `hour_start`/`date` | `Asia/Jakarta` | Disepakati |
+| D1-3 | Arti `violation_rate` | rasio 0–1; `NULL` saat penyebut nol di mart | Disepakati |
+| D1-4 | `mart_predictions`: histori vs terbaru | terbaru per PK; histori lengkap di Gold | Disepakati Bagus + IIM |
+| D1-5 | Kontrak prediction C5 | `predicted_count`; Bagus menulis Gold, `svc_etl` publish mart | Disepakati |
+| D1-6 | Skema `mlflow`/`prefect` | MLflow memakai schema `mlflow` di Compose; Prefect tetap SQLite untuk demo | Disepakati |
+| D1-7 | `pipeline_runs` + `dq_report` | owner Kayla; migrasi `002`; schema `ops` | Disepakati; validasi lokal sebelumnya lulus |
+| D1-8 | Definisi F-07 | F-07 = bukti Delta; DDL Postgres = F-10 | Disepakati tim; konfirmasi dosen masih pending |
+| D1-9 | `dim_camera` di Postgres + FK | tidak; dimensi tetap di Delta, tanpa FK | Disepakati |
+| D1-10 | Refresh dan retensi | publish 15 menit; maintenance bulanan; retensi per mart di §10 | Disepakati |
+| D1-11 | Role cleanup | `svc_retention` non-superuser; tanpa DELETE untuk `svc_etl` | Disepakati |
 
 ## 1. D1-1 — Mart source mapping dan grain
 
-Semua sumber sudah ada di kode A6/A7; usulan ini hanya menuliskannya.
+Empat mart pertama sesuai implementasi A7. `mart_predictions` menunggu Gold C5 dari
+Bagus; kontrak kolom prediksinya sudah disepakati.
 
 | Mart | Sumber | Grain | Kolom |
 |---|---|---|---|
@@ -38,7 +42,7 @@ Bukti: `publish_marts.py` (`build_frames`, baris 45–110) dan `001_d1_marts_rol
 
 ## 2. D1-2 — Timezone
 
-Usulan: **`Asia/Jakarta`** untuk `hour_start` dan penentuan `date`.
+Keputusan: **`Asia/Jakarta`** untuk `hour_start` dan penentuan `date`.
 
 - A6: `spark.sql.session.timeZone = Asia/Jakarta` (`build_gold.py` baris 218).
 - A7: koneksi Postgres memakai `options=-c timezone=Asia/Jakarta` (baris 138).
@@ -49,7 +53,7 @@ Usulan: **`Asia/Jakarta`** untuk `hour_start` dan penentuan `date`.
 
 ## 3. D1-3 — Arti `violation_rate`
 
-Usulan:
+Keputusan:
 
 - Nilai berupa **rasio 0–1**, bukan persen.
 - Di `mart_camera_daily`: `NULL` jika `vehicles = 0` (tidak terdefinisi).
@@ -57,16 +61,13 @@ Usulan:
   butuh angka; perbedaan ini dicatat di data dictionary.
 - API/dashboard menampilkan `NULL` sebagai “n/a”, bukan 0.
 
-Alasan: saat ini ada dua perilaku berbeda — A6 memakai `0.0`, A7 memakai `NULL`
-(`build_gold.py` baris 173–177; `publish_marts.py` baris 66–71). Harus dipilih satu
-arti dan didokumentasikan.
-
-Jika IIM ingin satu nilai saja, alternatifnya `0.0` di semua tempat, tetapi itu
-menyembunyikan “tidak ada kendaraan” menjadi “tidak ada pelanggaran”.
+Perbedaan dengan fitur ML disengaja: fitur memakai `0.0` agar input model numerik,
+sedangkan mart memakai `NULL` agar “tidak ada kendaraan” tidak disamakan dengan
+“tidak ada pelanggaran”. Constraint Postgres membatasi rate mart ke rentang 0–1.
 
 ## 4. D1-4 — `mart_predictions`: histori atau terbaru
 
-Usulan: **terbaru saja per (`camera_id`, `hour_start`, `model_version`)**, sesuai PK
+Keputusan: **terbaru saja per (`camera_id`, `hour_start`, `model_version`)**, sesuai PK
 D1. Setiap publish meng-update `predicted_count`/`predicted_at`.
 
 Histori lengkap tetap tersimpan di `gold/prediction` (append) dan MLflow. Jika nanti
@@ -74,49 +75,56 @@ dashboard butuh riwayat, buat tabel terpisah, bukan mengubah PK D1.
 
 ## 5. D1-5 — Penulis `prediction` C5
 
-Usulan:
+Keputusan:
 
-- **Bagus** memilik logika training + batch inference dan menulis `gold/prediction`.
+- **Bagus** memiliki logika training + batch inference dan menulis `gold/prediction`.
 - Publish ke `mart.mart_predictions` memakai pola A7 dengan role **`svc_etl`**
   (insert/update mart), bukan `svc_mlflow` (yang hanya untuk artifact MLflow).
+- Kolom prediksi akhir adalah `predicted_count` di Gold dan mart. Baris `rejected`,
+  `reason`, status, serta histori tetap berada di Delta; mart hanya berisi prediksi valid.
 - `svc_api` tetap read-only.
 
 Ini menjaga pemisahan: MLflow menyimpan model/artifact, mart menyimpan angka siap saji.
 
 ## 6. D1-6 — Skema `mlflow` dan `prefect`
 
-Usulan: **pakai skema khusus** yang sudah dibuat D1 (`mlflow` milik `svc_mlflow`,
-`prefect` milik `svc_prefect`). Konfigurasi backend MLflow/Prefect diarahkan ke sana;
-tidak perlu schema `public`.
+Keputusan:
 
-Yang perlu dikonfirmasi IIM/Bagus: connection string dan apakah Prefect tetap SQLite
-untuk demo atau pindah ke Postgres. Tidak menghalangi mart.
+- MLflow dijalankan di Compose laptop data dan memakai schema `mlflow` milik
+  `svc_mlflow`; backend/artifact diakses lewat service MLflow/MinIO.
+- Prefect tetap memakai SQLite untuk demo. Role/schema `svc_prefect` tetap dibuat
+  sesuai requirement D1, tetapi tidak dipakai oleh Prefect saat ini.
+- Port Postgres tidak dibuka ke jaringan luar hanya untuk MLflow/Prefect; service
+  yang memerlukan Postgres berjalan di network internal Compose.
 
 ## 7. D1-7 — `pipeline_runs` dan `dq_report`
 
-Usulan (sudah dikerjakan, menunggu ACC):
+Keputusan:
 
 - Owner: **Kayla**. Migrasi terpisah: `platform/migrations/002_ops_tables.sql`.
 - Schema `ops`; tabel `ops.pipeline_runs` (PK `run_id`) dan `ops.dq_report`
   (PK `run_id, dataset, rule`).
 - ACL: `svc_etl` select/insert/update; `svc_api` select; `svc_mlflow`/`svc_prefect`
   tanpa akses; tidak ada `DELETE` untuk role layanan.
-- Sudah diuji lokal: `test_002_acl.sql` PASS untuk semua batas akses.
-- `publish-ops` sudah diuji lokal: 7 baris `pipeline_runs` + 76 baris `dq_report`
-  masuk `ops.*`, upsert idempoten, flow Prefect Completed.
-- IIM cukup menerapkan `001` lalu `002`; tidak perlu mengubah D1.
+- Migrasi `002` dan `test_002_acl.sql` sudah diterapkan/dijalankan pada database
+  Postgres Compose aktif setelah koordinasi dengan Kayla pada 6 Desember 2026.
+- `publish-ops` sebelumnya diuji lokal: 7 baris `pipeline_runs` + 76 baris
+  `dq_report`, upsert idempoten, flow Prefect Completed. Belum dijalankan ulang pada
+  database Compose aktif setelah `002` diterapkan.
+- Terapkan `001` lalu `002` pada target yang disetujui. Migrasi `002` tetap milik
+  Kayla dan terpisah dari DDL mart D1.
 
 ## 8. D1-8 — Definisi F-07
 
-Usulan: pisahkan dua hal.
+Keputusan tim: pisahkan dua hal.
 
 - **F-07** = bukti Delta: `DESCRIBE HISTORY`, demo `MERGE` (dimensi SCD-1), dan
   schema evolution. Ini yang tertulis di rencana §22.
 - **F-10** = DDL mart + OpenAPI + contoh 200/400/401/403.
 - D1 (DDL Postgres) **bukan** bukti F-07; D1 masuk F-10.
 
-Kalau IIM/Kesan setuju, `docs/coverage.md` tidak perlu diubah artinya, hanya
-penjelasan batas bukti.
+Konfirmasi dosen untuk kriteria penilaian masih diminta; jangan menggabungkan bukti
+Delta dengan DDL Postgres tanpa persetujuan.
 
 ## 9. D1-9 — `dim_camera` di Postgres dan FK
 
@@ -129,17 +137,42 @@ Usulan: **tidak** membuat tabel dimensi kamera di Postgres sekarang.
 - FK ke Delta memang tidak mungkin; menyalin dimensi ke Postgres menambah sinkronisasi
   yang belum perlu untuk volume ini.
 
-## 10. D1-10 — Refresh 15 menit dan retensi 365 hari
+## 10. D1-10 — Refresh dan retensi
 
-Usulan: keduanya **di luar DDL D1**.
+Keputusan:
 
-- Refresh: Prefect/cron menjalankan `run_gold.sh` lalu `run_publish.sh` tiap 15 menit.
-  Saat ini masih manual; jadwal menyusul di Prefect.
-- Retensi: job maintenance (admin) menghapus baris lebih tua dari 365 hari; role
-  layanan tidak diberi `DELETE`.
-- Partisi tabel: ditunda sampai volume naik; volume demo belum membutuhkan.
+- Publish mart dijadwalkan tiap 15 menit lewat Prefect. Kesan menyiapkan flow publish
+  Gold/mart; Kayla mendaftarkan deployment dan schedule. Sampai schedule dibuktikan,
+  publish dianggap manual.
+- Retensi dijalankan oleh job maintenance bulanan milik IIM melalui script
+  `platform/ops/retention_cleanup.sql`, memakai role `svc_retention`.
+- Untuk validasi lokal, deployment Prefect `retention-cleanup` aktif pada tanggal 1
+  setiap bulan pukul 03.00 WIB (`0 3 1 * *`, `Asia/Jakarta`) dan hanya menerima
+  target Compose lokal `postgres:5432/traffic`. Jadwal database bersama belum
+  disetujui atau dibuat.
+- Empat mart historis dibersihkan: traffic, violation, daily, dan predictions.
+  `mart_freshness` tidak dibersihkan.
+- Batas berdasarkan WIB; baris tepat pada batas umur masih disimpan. Retensi:
+  365 hari untuk traffic hourly, violation hourly, dan camera daily; 180 hari untuk
+  `mart_predictions`, mengikuti Gold `prediction`.
+- `svc_etl` tidak diberi `DELETE`. `svc_retention` hanya memiliki `SELECT`/`DELETE`
+  pada empat mart historis. Tidak memakai superuser untuk job terjadwal.
+- Tidak ada `VACUUM` manual untuk skala demo; autovacuum digunakan. Partisi ditunda.
 
-## 11. Dampak ke pekerjaan Kayla
+## 11. D1-11 — Matriks role dan ACL
+
+| Role | Hak akses yang disepakati |
+|---|---|
+| `svc_etl` | `SELECT`, `INSERT`, `UPDATE` pada mart; tanpa `DELETE` |
+| `svc_api` | `SELECT` pada mart |
+| `svc_mlflow` | schema `mlflow`; tidak punya akses mart |
+| `svc_prefect` | schema `prefect`; tidak punya akses mart |
+| `svc_retention` | `SELECT`, `DELETE` pada empat mart historis; tidak punya akses freshness, `INSERT`, atau `UPDATE` |
+
+Password dibuat di luar migrasi dan tidak disimpan di Git. Uji ACL harus membuktikan
+izin yang dibolehkan dan penolakan izin yang dilarang.
+
+## 12. Dampak ke pekerjaan Kayla
 
 | Setelah ACC | Kayla bisa lanjut |
 |---|---|
@@ -148,11 +181,23 @@ Usulan: keduanya **di luar DDL D1**.
 | D1-9 | memastikan mart tidak butuh join dimensi |
 | D1-2 | dokumentasi timezone di data dictionary |
 
-## 12. Pesan singkat untuk grup
+## 13. Ringkasan implementasi
 
-> Saya sudah menyusun usulan jawaban D1 di `docs/d1-decisions.md` (10 item).
-> Ringkasnya: timezone Asia/Jakarta; `violation_rate` rasio 0–1 dengan `NULL` saat
-> penyebut 0 di mart; `dim_camera` tetap di Delta tanpa FK; refresh/retensi di luar DDL;
-> `pipeline_runs` + `dq_report` owner Kayla lewat migrasi `002` (sudah diuji lokal).
-> Mohon ACC atau koreksi, terutama untuk `violation_rate` dan F-07. Setelah ACC, IIM
-> bisa apply `001` + `002`, lalu saya lanjut `publish-ops`.
+- DDL awal: `platform/migrations/001_d1_marts_roles.sql`.
+- Ops milik Kayla: `platform/migrations/002_ops_tables.sql`.
+- Role retensi: `platform/migrations/003_retention_role.sql`.
+- Constraint rasio 0–1 untuk database yang sudah memakai `001`:
+  `platform/migrations/004_mart_contract_constraints.sql`.
+- ACL retensi: `platform/migrations/test_retention_acl.sql`.
+- Cleanup bulanan: `platform/ops/retention_cleanup.sql`.
+- Migrasi `003`/`004` serta ACL lulus di Postgres lokal; cleanup lulus pada
+  PostgreSQL sementara/terisolasi dan smoke test Prefect lokal berstatus Completed.
+  Login TCP/ACL `svc_retention` juga terverifikasi. Shared Postgres belum boleh
+  diubah atau dijadwalkan tanpa persetujuan akses, backup, dan target database.
+
+## 14. Pesan singkat untuk grup
+
+> Kontrak D1 sudah disepakati tim: WIB, rate 0–1/NULL bila kendaraan nol, mart
+> predictions terbaru per PK dengan retensi 180 hari, tanpa FK kamera, dan cleanup
+> memakai `svc_retention` (bukan `svc_etl`). F-07 tetap bukti Delta dan F-10 DDL/API;
+> konfirmasi dosen untuk penilaian masih pending.

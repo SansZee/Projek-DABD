@@ -35,6 +35,14 @@ def test_render_contains_every_dataset_without_storage():
     assert "Event" not in markdown or True
 
 
+def test_render_uses_dataset_specific_retention_note():
+    catalog = load_catalog()
+    markdown = render_markdown(catalog, load_avro_schemas(), {})
+
+    assert "180 hari untuk mart_predictions" in markdown
+    assert "mart_freshness adalah state terbaru" in markdown
+
+
 def test_build_markdown_without_storage():
     markdown = build_markdown(None)
     assert "# Data Dictionary" in markdown

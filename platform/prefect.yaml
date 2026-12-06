@@ -43,3 +43,13 @@ deployments:
     work_pool:
       name: default
       job_variables: {}
+  - name: retention-cleanup
+    description: "D1: cleanup empat mart historis, bulanan di Postgres Compose lokal."
+    entrypoint: flows/retention_cleanup.py:retention_cleanup
+    schedules:
+      - cron: "0 3 1 * *"
+        timezone: Asia/Jakarta
+        active: true
+    work_pool:
+      name: default
+      job_variables: {}

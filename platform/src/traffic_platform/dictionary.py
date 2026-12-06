@@ -186,21 +186,23 @@ def render_markdown(
         "|---|---|---|---|---|---|---:|---|---|",
     ]
     for item in catalog["datasets"]:
+        retention = item.get("retention_note", f"{item['retention_days']} hari")
         lines.append(
             f"| `{item['name']}` | {item['layer']} | {item['status']} | "
             f"`{_cell(item['path'])}` | {_cell(item['grain'])} | {_cell(item['refresh'])} | "
-            f"{item['retention_days']} hari | {item['classification']} | {item['owner']} |"
+            f"{_cell(retention)} | {item['classification']} | {item['owner']} |"
         )
 
     lines += ["", "## Dataset aktif", ""]
     active = [item for item in catalog["datasets"] if item["status"] == "active"]
     for item in active:
+        retention = item.get("retention_note", f"{item['retention_days']} hari")
         lines += [
             f"### `{item['name']}`",
             "",
             f"- Path: `{item['path']}`",
             f"- Format: {item['format']} · Grain: {item['grain']} · Owner: {item['owner']}",
-            f"- Refresh: {item['refresh']} · Retensi: {item['retention_days']} hari · "
+            f"- Refresh: {item['refresh']} · Retensi: {retention} · "
             f"Klasifikasi: {item['classification']}",
             f"- Lisensi: {item.get('license', '—')}",
         ]

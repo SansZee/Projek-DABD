@@ -90,17 +90,168 @@ uv run dq-gate --include-warn --max-invalid-ratio 0.05
 
 ## 6b. Publish ops ke Postgres
 
-```powershell
-cd platform
-uv run publish-ops --dry-run
-uv run publish-ops --host 127.0.0.1 --user svc_etl --password <password>
+Uji dahulu ke Postgres Docker lokal, bukan database bersama. Jalankan pemeriksaan
+awal dari root proyek:
 
-# atau lewat Prefect
-docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment run 'publish-ops/publish-ops'
+```powershell
+docker compose ps postgres minio
+docker compose exec -T postgres pg_isready -U traffic -d traffic
+docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1 `
+  -c "SELECT to_regclass('ops.pipeline_runs'), to_regclass('ops.dq_report');"
 ```
 
-Target: tabel `ops.pipeline_runs` dan `ops.dq_report` di Postgres. Upsert idempoten
-berdasarkan `run_id` / (`run_id`,`dataset`,`rule`). Butuh `001` + `002` sudah diterapkan.
+Pastikan kedua tabel ada. Jika `platform/.env` belum ada, salin
+`platform/.env.example` lalu isi nilainya secara lokal. Template itu menunjuk ke
+layanan tim melalui Tailscale; untuk tes ini, set Postgres lokal ke
+`POSTGRES_HOST=127.0.0.1`, `POSTGRES_PORT=5432`, `POSTGRES_DB=traffic`. Atur
+`SVC_ETL_USER=svc_etl` dan `SVC_ETL_PASSWORD` dengan kredensial role `svc_etl`
+(bukan password akun admin Postgres). Pastikan `MINIO_ENDPOINT` dan `MINIO_BUCKET`
+menunjuk ke sumber Delta yang memang ingin dipublish; jangan mengasumsikan bucket
+`traffic-local` berisi tabel ops.
+
+Dry-run membaca Delta, tetapi tidak menulis ke Postgres:
+
+```powershell
+Push-Location .\platform
+uv run publish-ops --dry-run --json
+Pop-Location
+```
+
+Output `pipeline_runs` dan `dq_report` harus sesuai dengan jumlah data sumber yang
+diharapkan. Jika salah satu bernilai 0 atau jumlahnya tidak masuk akal, berhenti dan
+periksa endpoint/bucket MinIO sebelum melakukan publish.
+Jika muncul `NoSuchBucket`, bucket yang dikonfigurasi belum ada di MinIO lokal.
+Jangan sekadar membuat bucket kosong: pastikan ada data Delta pada
+`ops/pipeline_runs` dan `silver/dq_report`, atau gunakan sumber MinIO lain yang
+disetujui dan kredensialnya tersedia.
+
+Catat jumlah awal di Postgres, lalu jalankan publish dengan host lokal eksplisit.
+Password dibaca dari `platform/.env`; jangan masukkan password sebagai argumen CLI
+karena dapat tersimpan di command history:
+
+```powershell
+docker compose exec -T postgres psql -U traffic -d traffic -c `
+  "SELECT (SELECT count(*) FROM ops.pipeline_runs) AS pipeline_runs,
+          (SELECT count(*) FROM ops.dq_report) AS dq_report;"
+
+Push-Location .\platform
+uv run publish-ops --host 127.0.0.1 --port 5432 --db traffic --user svc_etl --json
+Pop-Location
+
+docker compose exec -T postgres psql -U traffic -d traffic -c `
+  "SELECT (SELECT count(*) FROM ops.pipeline_runs) AS pipeline_runs,
+          (SELECT count(*) FROM ops.dq_report) AS dq_report;"
+```
+
+Output publish melaporkan jumlah baris dari Delta yang di-upsert. Periksa beberapa
+baris terbaru:
+
+```powershell
+docker compose exec -T postgres psql -U traffic -d traffic -c `
+  "SELECT run_id, flow, status, rows_in, rows_out
+   FROM ops.pipeline_runs ORDER BY started_at DESC LIMIT 10;"
+```
+
+Jalankan perintah publish sekali lagi. Jumlah baris tabel seharusnya tetap sama
+karena upsert idempoten berdasarkan `run_id` dan (`run_id`,`dataset`,`rule`).
+Jumlah tabel dapat lebih besar dari dry-run jika sebelumnya sudah berisi data.
+Untuk pengujian Prefect, gunakan deployment hanya setelah target dan kredensial
+worker dipastikan menunjuk ke Postgres lokal yang sama.
+
+## 6c. D1 mart retention
+
+Kontrak D1 dan matriks role ada di `docs/d1-decisions.md` dan
+`platform/migrations/README.md`. Untuk database lokal yang sudah menerapkan `001`,
+jalankan hanya migrasi lanjutan yang belum diterapkan. Migrasi `002` (schema `ops`)
+terpisah dan bukan prasyarat untuk retensi mart:
+
+```powershell
+Get-Content .\platform\migrations\003_retention_role.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+
+Get-Content .\platform\migrations\004_mart_contract_constraints.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+
+Get-Content .\platform\migrations\test_retention_acl.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+```
+
+Uji retention menggunakan fixture dalam transaksi yang di-rollback. Setelah ACL test
+lulus dan password `svc_retention` dibuat secara aman, cleanup manual dapat dijalankan:
+
+```powershell
+Get-Content .\platform\ops\retention_cleanup.sql -Raw |
+  docker compose exec -T postgres psql -U svc_retention -d traffic -v ON_ERROR_STOP=1
+```
+
+Cleanup menghapus traffic/violation/daily lebih tua dari 365 hari dan predictions
+lebih tua dari 180 hari (WIB); `mart_freshness` tidak disentuh. Deployment Prefect
+`retention-cleanup` terdaftar untuk tanggal 1 setiap bulan pukul 03.00 WIB
+(`0 3 1 * *`, `Asia/Jakarta`), hanya ke `postgres:5432/traffic` lokal. Secret
+dibaca dari `platform/.env` yang di-gitignore dan tidak disimpan di YAML/Compose.
+Flow menolak target selain database Compose lokal.
+
+Untuk mendaftarkan ulang deployment setelah perubahan YAML:
+
+```powershell
+docker compose exec -T -w /opt/app/platform prefect-worker prefect deploy --name retention-cleanup --no-prompt
+```
+
+Smoke test manual (menghapus hanya baris yang sudah melewati retensi):
+
+```powershell
+docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment run 'retention-cleanup/retention-cleanup'
+```
+
+Periksa status dan log dengan UUID run yang dihasilkan:
+
+```powershell
+docker compose exec -T -w /opt/app/platform prefect-worker prefect flow-run inspect <flow-run-id>
+docker compose exec -T -w /opt/app/platform prefect-worker prefect flow-run logs <flow-run-id>
+```
+
+Worker harus memakai `POSTGRES_HOST=postgres`; jika konfigurasi Compose berubah,
+pastikan tidak ada flow aktif sebelum recreate worker. Uji lokal 6 Desember selesai
+`Completed` dengan 0 baris terhapus pada tiap mart dan `mart_freshness` tetap 0/0.
+Jadwal untuk Postgres bersama belum dibuat. Migrasi `002` dan ACL-nya telah
+diterapkan/diuji; `publish-ops` lokal menghasilkan 3 run + 19 DQ dan tetap sama
+setelah publish ulang. Jangan jalankan cleanup di Postgres bersama sebelum target
+dan backup disetujui. Tidak perlu menjalankan `VACUUM` manual untuk volume demo.
+
+## 6d. API lokal (D2 / F-10)
+
+API hanya tersedia lewat profile `serving` dan bind ke loopback; belum ada routing
+publik/Caddy atau JWT/RBAC. Pastikan Postgres Compose lokal sehat, migrasi `001`
+dan `002` sudah diterapkan, dan password role `svc_api` cocok dengan
+`SVC_API_PASSWORD` di root `.env` yang di-ignore Git.
+
+```powershell
+# Port default 8000. Jika sudah dipakai, pilih port lokal lain:
+$env:API_HOST_PORT = '8001'
+docker compose --profile serving up -d --build api
+
+Invoke-RestMethod http://127.0.0.1:8001/health
+Invoke-WebRequest http://127.0.0.1:8001/docs -UseBasicParsing
+Invoke-WebRequest http://127.0.0.1:8001/metrics -UseBasicParsing
+```
+
+Endpoint baca memakai ISO 8601 dengan offset (`from` inklusif, `to` eksklusif);
+contoh untuk PowerShell:
+
+```powershell
+$from = [uri]::EscapeDataString('2026-12-06T00:00:00+07:00')
+$to = [uri]::EscapeDataString('2026-12-07T00:00:00+07:00')
+Invoke-RestMethod "http://127.0.0.1:8001/api/v1/traffic?from=$from&to=$to"
+Invoke-RestMethod "http://127.0.0.1:8001/api/v1/violations?from=$from&to=$to"
+Invoke-RestMethod "http://127.0.0.1:8001/api/v1/predictions?from=$from&to=$to"
+Invoke-RestMethod "http://127.0.0.1:8001/api/v1/quality?date=2026-12-06"
+```
+
+`/openapi.json` dan `/docs` mendokumentasikan kontrak API. Rentang waktu/tanggal
+tidak valid menghasilkan 400. Jika tabel mart belum terisi, endpoint tetap 200
+dengan daftar kosong; ini bukan bukti integrasi Gold. Hentikan dengan
+`docker compose --profile serving stop api`. Jangan klaim F-10 lengkap: 401/403
+dan audit menunggu F-16.
 
 ## 7. Backup dan restore
 
@@ -170,8 +321,8 @@ report `traffic-local/silver/dq_report`. Semua `[LOCAL]`.
 
 - Silver stream dan Gold A6 sekarang ada di MinIO Kesan; jalankan ulang `run-dq`
   untuk mengganti status lama `missing` dengan hasil validasi aktual.
-- Backup Postgres (`pg_dump`) belum; Postgres lokal + `001`/`002` sudah siap untuk drill,
-  remote menunggu akses `5432`/A7.
+- Backup/restore Postgres lokal sudah diuji `[LOCAL]`; backup/restore bersama menunggu
+  D1/A7 dan akses privat yang disetujui.
 - Flow belum dijadwalkan (cron); masih dijalankan manual.
 - Kalender/weather memakai snapshot terakhir; backfill historis hanya dari Bronze.
 

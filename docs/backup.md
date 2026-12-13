@@ -51,6 +51,31 @@ Lewat Prefect (backup + restore + verifikasi sekaligus):
 docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment run 'backup-minio/backup-minio'
 ```
 
+## [LOCAL] Postgres drill — 1 Des 2026
+
+> **LOCAL ONLY.** Dijalankan terhadap Postgres lokal di laptop pengembangan, bukan
+> Postgres bersama laptop data. `mart.*` masih kosong karena A7 belum dijalankan lokal.
+
+```powershell
+cd platform
+uv run pg-backup
+```
+
+Hasil:
+
+| Item | Nilai |
+|---|---|
+| Dump | `platform/evidence/b8/postgres-20261201T160209Z.dump` |
+| Ukuran / sha256 | 19.385 byte / `1f96267876949c83…` |
+| Restore | `traffic` → `traffic_restore` |
+| `ops.pipeline_runs` | 7 → 7, checksum sama |
+| `ops.dq_report` | 76 → 76, checksum sama |
+| `mart.*` | 0 → 0 (lokal belum diisi A7) |
+| `verified` | **true** (7/7 tabel) |
+| Durasi | 20,25 detik |
+
+Report: `platform/evidence/b8/postgres-20261201T160209Z.json`.
+
 ## Prosedur restore bencana
 
 1. Pastikan bucket tujuan ada (dibuat otomatis).
@@ -66,10 +91,11 @@ docker compose exec -T -w /opt/app/platform prefect-worker prefect deployment ru
 - `platform/evidence/b8/restore-20261130T072409Z.json`
 - `lineage/c6a66ed6-958a-4a5a-a45e-0011c4244901.json`
 - `platform/evidence/b8/pipeline-runs.txt`
+- `[LOCAL]` `platform/evidence/b8/postgres-20261201T160209Z.dump` + `.json`
 
 ## Yang belum
 
-- `pg_dump` + restore Postgres: butuh A7 (mart), D1 (role/DDL), dan akses `5432`.
-  Setelah tersedia, tambahkan langkah `pg_dump --format=custom` + `pg_restore`
-  dan checksum dump ke manifest yang sama.
+- `pg_dump` + restore Postgres **bersama**: drill lokal sudah lulus (7 run/76 DQ),
+  tetapi mart masih kosong dan Postgres laptop data belum diakses. Ulangi perintah
+  yang sama setelah A7 + akses `5432`/ACC D1.
 - Backup checkpoint Spark/Kafka: butuh job stream berjalan.

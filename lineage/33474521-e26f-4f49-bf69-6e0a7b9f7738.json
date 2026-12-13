@@ -1,0 +1,32 @@
+{
+  "run_id": "33474521-e26f-4f49-bf69-6e0a7b9f7738",
+  "flow": "publish_ops",
+  "status": "success",
+  "started_at": "2026-12-01T09:57:53.689512+00:00",
+  "ended_at": "2026-12-01T09:57:54.151744+00:00",
+  "rows_in": 82,
+  "rows_out": 82,
+  "inputs": [
+    {
+      "dataset": "ops/pipeline_runs",
+      "rows": 6
+    },
+    {
+      "dataset": "silver/dq_report",
+      "rows": 76
+    }
+  ],
+  "outputs": [
+    {
+      "dataset": "postgres/ops.pipeline_runs",
+      "rows": 6
+    },
+    {
+      "dataset": "postgres/ops.dq_report",
+      "rows": 76
+    }
+  ],
+  "params": {},
+  "error": null,
+  "git_commit": "ff2a21a"
+}

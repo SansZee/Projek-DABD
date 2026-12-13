@@ -1,0 +1,44 @@
+{
+  "run_id": "local-20261202T053548Z-e31262",
+  "flow": "local_stream_mirror",
+  "status": "success",
+  "started_at": "2026-12-02T05:35:47.142529+00:00",
+  "ended_at": "2026-12-02T05:41:50.919407+00:00",
+  "rows_in": 43878,
+  "rows_out": 26925,
+  "inputs": [
+    {
+      "dataset": "kafka/traffic.violation.v1",
+      "rows": 1233
+    },
+    {
+      "dataset": "kafka/traffic.vehicle_seen.v1",
+      "rows": 42645
+    }
+  ],
+  "outputs": [
+    {
+      "dataset": "traffic-local/silver/traffic.violation.v1",
+      "rows": 1233
+    },
+    {
+      "dataset": "traffic-local/silver/traffic.vehicle_seen.v1",
+      "rows": 42645
+    },
+    {
+      "dataset": "traffic-local/gold/fact_vehicle_pass",
+      "rows": 25692
+    },
+    {
+      "dataset": "traffic-local/gold/fact_violation",
+      "rows": 1233
+    }
+  ],
+  "params": {
+    "marker": "[LOCAL]",
+    "max_messages": 100000,
+    "timeout_s": 180.0
+  },
+  "error": null,
+  "git_commit": "8bbf07a"
+}

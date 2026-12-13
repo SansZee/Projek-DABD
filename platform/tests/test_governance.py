@@ -35,3 +35,10 @@ def test_catalog_layers_and_status_are_known():
 def test_git_commit_shape():
     commit = git_commit()
     assert commit == "unknown" or 7 <= len(commit) <= 40
+
+
+def test_pipeline_schema_error_is_string():
+    from traffic_platform.ops import PIPELINE_SCHEMA
+
+    assert str(PIPELINE_SCHEMA.field("error").type) == "string"
+    assert str(PIPELINE_SCHEMA.field("run_id").type) == "string"

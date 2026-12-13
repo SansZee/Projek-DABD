@@ -141,6 +141,7 @@ uv run dq-gate --include-warn
 |---|---|
 | `governance/catalog.yaml` | 20 dataset: 10 `active` (milik Kayla) + 10 `planned` (Kesan/Bagus/IIM), owner, retensi, klasifikasi, lisensi, DQ |
 | `traffic_platform.ops` | `record_run()` → Delta `ops/pipeline_runs` + `ops/lineage/<run_id>.json` + `lineage/<run_id>.json` |
+| `traffic_platform.publish_ops` | `publish-ops`: Delta ops → Postgres `ops.pipeline_runs`/`ops.dq_report` (upsert, role `svc_etl`) |
 | `traffic_platform.governance` | validasi katalog + cek dataset aktif ada di MinIO |
 
 Setiap flow (`ingest-batch`, `build-dimensions`, `backfill-dimensions`, `run-dq`)
@@ -152,12 +153,39 @@ uv run catalog-check
 uv run catalog-check --storage
 uv run ops-runs
 uv run lineage-show --run-id <run_id>
+
+# publish ke Postgres ops.* (lokal)
+uv run publish-ops --dry-run
+uv run publish-ops --host 127.0.0.1 --user svc_etl --password <password>
 ```
 
-`pipeline_runs` sementara ada di Delta; publish ke Postgres menunggu D1 (IIM).
-Daftar yang belum selesai ada di `docs/pending.md`.
+`pipeline_runs`/`dq_report` disimpan di Delta dan dipublikasikan ke Postgres `ops.*`
+lewat `publish-ops`. Lokal sudah diuji: 7 run + 76 baris DQ, `svc_etl` upsert,
+`svc_api` read-only. Postgres bersama menunggu ACC/apply IIM. Detail di
+`docs/pending.md`.
 
-## B8 — backup + restore drill (MinIO)
+## [LOCAL] mirror stream + DQ
+
+Membuat salinan kerja di bucket `traffic-local` dari Kafka nyata, tanpa menyentuh
+bucket kanonik `traffic`:
+
+```bash
+uv run local-build --max-messages 100000 --timeout 180
+```
+
+PowerShell untuk DQ lokal:
+
+```powershell
+$env:MINIO_BUCKET = 'traffic-local'
+uv run dq-run
+uv run dq-report --all-rules
+uv run dq-gate
+```
+
+Hasil terakhir: 1.233 violation + 42.645 vehicle_seen, cross-dataset 16/16 pass.
+Semua artefak diberi tanda `[LOCAL]`; detail `docs/local-only.md`.
+
+## B8 - backup + restore drill (MinIO)
 
 ```bash
 uv run backup-minio
@@ -169,6 +197,15 @@ uv run restore-minio --manifest evidence/b8/backup-<stamp>.json --target traffic
 - Flow `backup-minio` mencatat run ke `ops/pipeline_runs` + lineage.
 - Detail dan timeline: `docs/backup.md`.
 - `pg_dump` Postgres menunggu A7/D1 dan akses `5432`.
+
+Drill Postgres **lokal** sudah tersedia:
+
+```bash
+uv run pg-backup
+```
+
+Menghasilkan dump + report `[LOCAL]` di `platform/evidence/b8/` dan membandingkan
+jumlah baris/checksum `mart.*` + `ops.*` ke database `traffic_restore`.
 
 ## Struktur
 

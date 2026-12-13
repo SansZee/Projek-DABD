@@ -22,3 +22,8 @@ def storage_options(settings: Settings) -> dict[str, str]:
 
 def delta_uri(settings: Settings, layer: str, dataset: str) -> str:
     return f"s3://{settings.minio_bucket}/{layer}/{dataset}"
+
+
+def ml_delta_uri(settings: Settings, layer: str, dataset: str) -> str:
+    bucket = settings.ml_output_bucket or settings.minio_bucket
+    return f"s3://{bucket}/{layer}/{dataset}"

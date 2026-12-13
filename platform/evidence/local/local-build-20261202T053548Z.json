@@ -1,0 +1,36 @@
+{
+  "marker": "[LOCAL]",
+  "stamp": "20261202T053548Z",
+  "bucket": "traffic-local",
+  "source_bucket": "traffic",
+  "max_messages": 100000,
+  "timeout_s": 180.0,
+  "dim_objects_copied": {
+    "dim_camera": 22,
+    "dim_weather": 22,
+    "dim_calendar": 22
+  },
+  "topics": {
+    "traffic.violation.v1": {
+      "records": 1233,
+      "cameras": [
+        "JGJ-157"
+      ],
+      "event_time_min": "2026-11-29 15:27:09.936000",
+      "event_time_max": "2026-11-30 17:04:11.819000"
+    },
+    "traffic.vehicle_seen.v1": {
+      "records": 42645,
+      "cameras": [
+        "JGJ-157"
+      ],
+      "event_time_min": "2026-11-29 15:26:24.577000",
+      "event_time_max": "2026-11-30 17:04:19.979000"
+    }
+  },
+  "gold": {
+    "fact_vehicle_pass": 25692,
+    "fact_violation": 1233
+  },
+  "run_id": "local-20261202T053548Z-e31262"
+}

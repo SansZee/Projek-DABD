@@ -1,0 +1,61 @@
+{
+  "run_id": "75cea2cb-1505-4926-bbf8-9a4e536223a8",
+  "flow": "build_dimensions",
+  "status": "success",
+  "started_at": "2026-12-06T12:04:54.435744+00:00",
+  "ended_at": "2026-12-06T12:04:54.957917+00:00",
+  "rows_in": 262,
+  "rows_out": 261,
+  "inputs": [
+    {
+      "dataset": "bronze/batch/registry",
+      "partition": "",
+      "batch_id": "a737c99a438af8cb11d4579979ccd74030766ffd5cd777b1b9c7bc7b170b6533",
+      "rows": 152
+    },
+    {
+      "dataset": "bronze/batch/weather",
+      "partition": "adm4=34.71.08.1003",
+      "batch_id": "55fdba57d0a5dde8eab4635974c4fed9c44d6c01f4eda339f6ffbb9e75ef152a",
+      "rows": 18
+    },
+    {
+      "dataset": "bronze/batch/weather",
+      "partition": "adm4=34.71.12.1003",
+      "batch_id": "c4dd1693c74d4a314643928abcc230b76b6559f90238d1f8cf7f058a1655f6a2",
+      "rows": 18
+    },
+    {
+      "dataset": "bronze/batch/weather",
+      "partition": "adm4=34.71.13.1005",
+      "batch_id": "a31d83a985b2981d38b697c8e8340fc9bece7d50799631d650dd60261f2834b4",
+      "rows": 18
+    },
+    {
+      "dataset": "bronze/batch/calendar",
+      "partition": "",
+      "batch_id": "bc7e31781f370bb67e3376e61b7a283d19cd5293275efcc31adbeba4af30a334",
+      "rows": 56
+    }
+  ],
+  "outputs": [
+    {
+      "dataset": "silver/dim_camera",
+      "rows": 152,
+      "version": 0
+    },
+    {
+      "dataset": "silver/dim_weather",
+      "rows": 54,
+      "version": 0
+    },
+    {
+      "dataset": "silver/dim_calendar",
+      "rows": 55,
+      "version": 0
+    }
+  ],
+  "params": {},
+  "error": null,
+  "git_commit": "97d74a1"
+}

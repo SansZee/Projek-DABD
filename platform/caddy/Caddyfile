@@ -1,0 +1,13 @@
+https://localhost {
+  tls internal
+
+  handle_path /prefect/* {
+    reverse_proxy prefect-server:4200
+  }
+
+  handle_path /minio/* {
+    reverse_proxy minio:9001
+  }
+
+  respond "Traffic Violation Mesh" 200
+}

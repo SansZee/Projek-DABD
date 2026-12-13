@@ -255,6 +255,7 @@ datasets:
     grain: bervariasi per mart
     refresh: 15 menit
     retention_days: 365
+    retention_note: "365 hari untuk mart traffic/violation/daily; 180 hari untuk mart_predictions; mart_freshness adalah state terbaru"
     classification: internal
     owner: iim
     status: planned

@@ -35,9 +35,13 @@ class Settings:
     postgres_db: str
     postgres_user: str
     postgres_password: str
+    mlflow_tracking_uri: str = "http://127.0.0.1:5000"
+    mlflow_experiment_name: str = "traffic-forecast"
+    ml_output_bucket: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
+        minio_bucket = _get("MINIO_BUCKET", "traffic")
         return cls(
             kafka_bootstrap=_get("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092"),
             topic_violation=_get("KAFKA_TOPIC_VIOLATION", "traffic.violation.v1"),
@@ -47,12 +51,15 @@ class Settings:
             minio_endpoint=_get("MINIO_ENDPOINT", "http://127.0.0.1:9000"),
             minio_access_key=_get("MINIO_ACCESS_KEY", "minioadmin"),
             minio_secret_key=_get("MINIO_SECRET_KEY"),
-            minio_bucket=_get("MINIO_BUCKET", "traffic"),
+            minio_bucket=minio_bucket,
             postgres_host=_get("POSTGRES_HOST", "127.0.0.1"),
             postgres_port=int(_get("POSTGRES_PORT", "5432")),
             postgres_db=_get("POSTGRES_DB", "traffic"),
             postgres_user=_get("POSTGRES_USER", "traffic"),
             postgres_password=_get("POSTGRES_PASSWORD"),
+            mlflow_tracking_uri=_get("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000"),
+            mlflow_experiment_name=_get("MLFLOW_EXPERIMENT_NAME", "traffic-forecast"),
+            ml_output_bucket=_get("ML_OUTPUT_BUCKET") or minio_bucket,
         )
 
     @property

@@ -53,3 +53,27 @@ deployments:
     work_pool:
       name: default
       job_variables: {}
+  - name: mlflow-hello
+    description: "C1: uji koneksi MLflow tracking + artifact MinIO."
+    entrypoint: flows/mlflow_hello.py:mlflow_hello
+    work_pool:
+      name: default
+      job_variables: {}
+  - name: build-features
+    description: "C2: bangun gold/ml_features_camera_hourly + label jam berikutnya."
+    entrypoint: flows/build_features.py:build_features_flow
+    work_pool:
+      name: default
+      job_variables: {}
+  - name: train-model
+    description: "C3/C4: training baseline vs HistGradientBoostingRegressor + MLflow Registry."
+    entrypoint: flows/train_model.py:train_model_flow
+    work_pool:
+      name: default
+      job_variables: {}
+  - name: batch-inference
+    description: "C5/C6: batch inference + validasi input + fallback baseline -> gold/prediction."
+    entrypoint: flows/batch_inference.py:batch_inference_flow
+    work_pool:
+      name: default
+      job_variables: {}

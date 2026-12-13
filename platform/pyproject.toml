@@ -19,6 +19,8 @@ dependencies = [
     "pyarrow>=17.0.0",
     "requests>=2.32.0",
     "deltalake>=0.20.0",
+    "mlflow>=2.19.0,<3",
+    "scikit-learn>=1.5.0",
 ]
 
 [project.optional-dependencies]
@@ -46,6 +48,13 @@ data-dictionary = "traffic_platform.dictionary:main"
 publish-ops = "traffic_platform.publish_ops:main"
 pg-backup = "traffic_platform.pg_backup:main"
 local-build = "traffic_platform.local_mirror:main"
+mlflow-hello = "traffic_platform.ml_tracking:main_hello"
+features-build = "traffic_platform.features:main_build"
+features-ls = "traffic_platform.features:main_list"
+ml-train = "traffic_platform.ml_train:main"
+predict-batch = "traffic_platform.ml_inference:main_predict"
+predict-ls = "traffic_platform.ml_inference:main_list"
+ml-benchmark = "traffic_platform.ml_benchmark:main"
 
 [build-system]
 requires = ["hatchling"]

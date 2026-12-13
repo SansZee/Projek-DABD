@@ -37,6 +37,7 @@ TABLES = [
     "mart.mart_freshness",
     "ops.pipeline_runs",
     "ops.dq_report",
+    "ops.api_audit",
 ]
 
 

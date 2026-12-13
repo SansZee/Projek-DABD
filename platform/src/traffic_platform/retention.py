@@ -1,4 +1,4 @@
-"""Least-privilege cleanup of historical Postgres marts."""
+"""Least-privilege cleanup of historical Postgres marts and API audit events."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ _EXPECTED_DELETE_TARGETS = (
     "mart.mart_violation_hourly",
     "mart.mart_camera_daily",
     "mart.mart_predictions",
+    "ops.api_audit",
 )
 _DELETE_TARGET = re.compile(r"^DELETE\s+FROM\s+([\w]+\.[\w]+)\b", re.IGNORECASE)
 
@@ -32,12 +33,12 @@ def _load_cleanup_statements(path: Path = _CLEANUP_SQL) -> list[str]:
         if statement.strip()
     ]
     if (
-        len(statements) != 7
+        len(statements) != 8
         or statements[0].upper() != "BEGIN"
         or statements[-1].upper() != "COMMIT"
     ):
         raise ValueError(
-            "Cleanup SQL must contain one transaction with four DELETE statements"
+            "Cleanup SQL must contain one transaction with five DELETE statements"
         )
     if statements[1].upper() != "SET LOCAL TIME ZONE 'ASIA/JAKARTA'":
         raise ValueError("Cleanup SQL must use Asia/Jakarta for retention cutoffs")

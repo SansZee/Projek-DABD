@@ -1,4 +1,8 @@
-from traffic_platform.pg_backup import compare_stats
+from traffic_platform.pg_backup import TABLES, compare_stats
+
+
+def test_backup_table_list_includes_api_audit():
+    assert "ops.api_audit" in TABLES
 
 
 def test_compare_stats_marks_match():

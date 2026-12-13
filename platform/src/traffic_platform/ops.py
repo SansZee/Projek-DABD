@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 
 import pandas as pd
@@ -21,6 +22,9 @@ from deltalake import DeltaTable, write_deltalake
 from .bronze import s3_client
 from .config import REPO_ROOT, Settings
 from .storage import delta_uri, storage_options
+from .structured_logging import configure_json_logging
+
+_logger = logging.getLogger(__name__)
 
 RUN_COLUMNS = [
     "run_id",
@@ -160,6 +164,20 @@ def record_run(
         frame,
         "target.run_id = source.run_id",
         schema=PIPELINE_SCHEMA,
+    )
+    configure_json_logging()
+    _logger.info(
+        "pipeline_run_recorded",
+        extra={
+            "run_id": run_id,
+            "event": "pipeline_run_recorded",
+            "detail": {
+                "flow": flow,
+                "status": status,
+                "rows_in": int(rows_in),
+                "rows_out": int(rows_out),
+            },
+        },
     )
 
     body = json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")

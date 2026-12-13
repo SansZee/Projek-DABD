@@ -17,4 +17,7 @@ WHERE date < (now() AT TIME ZONE 'Asia/Jakarta')::date - 365;
 DELETE FROM mart.mart_predictions
 WHERE hour_start < now() - INTERVAL '180 days';
 
+DELETE FROM ops.api_audit
+WHERE ts < now() - INTERVAL '365 days';
+
 COMMIT;

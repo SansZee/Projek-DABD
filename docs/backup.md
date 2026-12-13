@@ -5,7 +5,7 @@
 | State | Status |
 |---|---|
 | MinIO (Delta + artifact + ops) | **selesai**, drill tervalidasi |
-| Postgres (mart, runs, MLflow, Prefect) | **belum** — menunggu A7/D1 dan akses `5432` |
+| Postgres (mart, runs, MLflow, Prefect, API audit) | **belum** — menunggu A7/D1/D3 dan akses `5432` |
 | Kafka offsets / checkpoint Spark | **belum** — Spark belum dijalankan lokal |
 
 ## Desain
@@ -19,6 +19,8 @@
   `traffic-backup/_manifests/`, dan lineage run (`ops/lineage/<run_id>.json`).
 - Restore drill menyalin manifest ke bucket uji lalu **membandingkan sha256**
   objek hasil restore dengan manifest. `verified=false` jika ada satu saja yang beda.
+- `platform/src/traffic_platform/pg_backup.py` memasukkan `ops.api_audit` ke
+  statistik/checksum setelah migrasi D3 diterapkan di Postgres lokal.
 
 ## Hasil drill 30 November 2026
 

@@ -281,31 +281,51 @@ Error: tanggal invalid → 400 dengan pesan; tanpa token → 401; role salah →
 - Metrik: FastAPI `/metrics`, Spark Prometheus sink, kafka-exporter, postgres-exporter,
   cAdvisor, node-exporter.
 - Log JSON: `{"ts","level","service","run_id","event","detail"}` → Promtail → Loki.
+- D5 lokal dijalankan melalui profil Compose `observability`; Grafana/Prometheus
+  hanya bind ke loopback. Langkah bootstrap, query `run_id`, dan batasan Docker
+  Desktop dijelaskan di [`docs/observability.md`](../observability.md).
+- Kafka tidak menunjukkan consumer group Spark yang berkomitmen. Karena itu
+  metrik lag pipeline dibaca dari offset checkpoint Bronze dan dibandingkan
+  dengan end offset broker; sebelum checkpoint tersedia, statusnya ditandai
+  unavailable, bukan lag nol.
 - Tiga alert (Alertmanager, threshold + window + severity + owner + runbook):
 
 | Alert | Rule | Window | Severity |
 |---|---|---|---|
 | `JobFailed` | status run terakhir = failed | 5 m | critical |
 | `StreamLagHigh` | consumer lag > 5000 | 5 m | warning |
-| `ServiceDown` | `up == 0` | 2 m | critical |
+| `ServiceDown` | `up{job!="spark"} == 0` | 2 m | critical |
 
-Notifikasi: webhook receiver menulis tabel `alerts` + log; opsional Telegram.
-Uji: hentikan konsumen, hentikan kontainer, gagalkan flow → tangkap trigger → clear.
+Notifikasi: Alertmanager mengirim webhook internal berautentikasi; receiver
+append-only menyimpan firing/resolved ke `ops.alerts` dan JSON log Loki. Tidak
+ada Telegram. Spark dikecualikan dari `ServiceDown` karena job-nya on-demand.
+Uji: matikan exporter permanen terpilih atau buat flow gagal lokal, lalu pulihkan
+dan buktikan event firing→resolved tercatat.
 
 ---
 
 ## 14. Keamanan
 
-- Caddy TLS self-signed; hanya 443 terbuka. `/api`, `/grafana`, `/mlflow`, `/prefect`,
-  `/` (Streamlit) dipetakan ke service internal.
-- JWT HS256, secret dari Docker secret; role `admin`, `operator`, `viewer`.
-  Viewer hanya GET; operator boleh trigger flow; admin kelola user.
+- Caddy TLS self-signed menjadi satu-satunya ingress aplikasi publik pada port 443;
+  port broker hanya bind ke IP privat/Tailscale, sementara Postgres, MinIO, MLflow,
+  dan Prefect host ports loopback/Tailscale sesuai konfigurasi. API tidak punya host
+  port langsung. Caddy tidak memproxy Prefect UI atau MinIO console; keduanya hanya
+  tersedia lokal/privat. `/api/*` diteruskan tanpa memotong prefix.
+- JWT HS256 dengan `sub`, `role`, `iss=traffic-mesh`, `aud=traffic-api`, `iat`,
+  `exp`; secret di `.env` gitignored untuk demo lokal (atau Docker secret saat deploy).
+  Semua role boleh GET mart, viewer tidak boleh trigger flow, operator/admin boleh
+  trigger enam flow allowlist, dan admin boleh GET audit. User/token diterbitkan oleh
+  identity issuer/script lokal; tidak ada endpoint CRUD user atau login publik.
 - Postgres role terpisah: `svc_etl` (write Gold), `svc_api` (read mart), `svc_mlflow`,
   `svc_prefect`. Tidak ada aplikasi memakai superuser.
-- MinIO private bucket + service account per service.
+- MinIO private bucket + service account terpisah untuk Prefect, MLflow, dan Spark;
+  backup worker dapat membaca seluruh bucket `traffic`, tetapi write/delete source
+  dibatasi prefix batch/silver/gold/ops dan full R/W hanya bucket backup/restore.
 - Secret di `.env` (gitignored) atau Docker secrets; ada test `grep` yang memastikan
   tidak ada kredensial di repo.
-- Audit: `api_audit(user, role, path, status, ts)` + access matrix + threat checklist.
+- Audit: `ops.api_audit` mencatat actor/role, method/path/status/request_id dan detail
+  kosong; tidak menyimpan token, body, query string, atau IP. Retensi 365 hari.
+  Jika audit gagal, request API gagal tertutup.
 
 ---
 

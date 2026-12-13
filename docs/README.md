@@ -12,6 +12,7 @@ Indeks dokumen proyek. Mulai dari sini kalau bingung harus buka yang mana.
 | [`data_dictionary.md`](data_dictionary.md) | B9 — kamus data semua dataset + skema Avro |
 | [`testing.md`](testing.md) | F-18 — hasil test + coverage |
 | [`runbook.md`](runbook.md) | operasional: start/stop, urutan flow, DQ, restore |
+| [`access-control.md`](access-control.md) | D3/F-16 — access matrix, JWT, audit, dan service accounts MinIO |
 | [`adr/ADR-02-storage.md`](adr/ADR-02-storage.md) | keputusan storage/format/partisi/retensi |
 | [`adr/ADR-05-recovery.md`](adr/ADR-05-recovery.md) | keputusan backup/recovery, RPO/RTO |
 | [`evidence.md`](evidence.md) | indeks bukti per tugas (B1–B9) |

@@ -1,0 +1,28 @@
+F-13 live dashboard data smoke
+Date: 2026-12-13 20:34 Asia/Jakarta
+Scope: local traffic-mesh Compose only; no shared database access.
+
+Method
+- Streamlit AppTest ran `platform/dashboard/app.py` inside the dashboard container.
+- It used a short-lived local viewer JWT and the real API at `http://api:8000`.
+- Selected period: 2026-12-13; selected camera: `JGJ-167`.
+- No token or secret was saved in this evidence.
+
+Results
+- Dashboard completed with 0 exceptions.
+- Vehicles/hour: 8.0; violations/hour: 1.0; daily violation rate: 12.5%.
+- Gold freshness: 13 Dec 2026, 20:28 WIB; stream lag: 21 minutes at test time.
+- Three charts rendered: vehicle observations, violations, and prediction vs actual.
+- Camera filter passed and preserved the single-camera KPIs.
+- Comparison data contained `actual_count=8` and `predicted_count=null`.
+  The prediction KPI showed `—`; model mode/version were unavailable, as expected
+  because `mart_predictions` has no rows. No synthetic predictions were added.
+- DQ pass rate showed `n/a` because no `__dataset__` summary was published for
+  the selected date.
+
+Browser note
+- Integrated browser navigation to `https://localhost/` failed with
+  `ERR_CERT_AUTHORITY_INVALID` for the local Caddy CA. The machine/browser trust
+  store was not modified. A user-facing browser walkthrough and recording remain
+  pending; this AppTest validates rendered Streamlit components against live API
+  data, not a trusted-browser session.

@@ -6,7 +6,7 @@ services:
     container_name: traffic-kafka
     restart: unless-stopped
     ports:
-      - "9092:9092"
+      - "${HOST_IP:-127.0.0.1}:9092:9092"
     environment:
       CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
       KAFKA_NODE_ID: 1
@@ -48,12 +48,21 @@ services:
       - "${MINIO_HOST_IP:-127.0.0.1}:9000:9000"
       - "${MINIO_HOST_IP:-127.0.0.1}:9001:9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in root .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in root .env}
+      MINIO_WORKER_ACCESS_KEY: ${MINIO_WORKER_ACCESS_KEY:-svc_prefect}
+      MINIO_WORKER_SECRET_KEY: ${MINIO_WORKER_SECRET_KEY:?set MINIO_WORKER_SECRET_KEY in root .env}
+      MLFLOW_S3_ACCESS_KEY: ${MLFLOW_S3_ACCESS_KEY:-svc_mlflow}
+      MLFLOW_S3_SECRET_KEY: ${MLFLOW_S3_SECRET_KEY:?set MLFLOW_S3_SECRET_KEY in root .env}
+      MINIO_SPARK_ACCESS_KEY: ${MINIO_SPARK_ACCESS_KEY:-svc_spark}
+      MINIO_SPARK_SECRET_KEY: ${MINIO_SPARK_SECRET_KEY:?set MINIO_SPARK_SECRET_KEY in root .env}
+      MINIO_MONITOR_ACCESS_KEY: ${MINIO_MONITOR_ACCESS_KEY:-svc_monitor}
+      MINIO_MONITOR_SECRET_KEY: ${MINIO_MONITOR_SECRET_KEY:?set MINIO_MONITOR_SECRET_KEY in root .env}
       MINIO_BROWSER: "on"
       MINIO_CONSOLE_PORT_NUMBER: "9001"
     volumes:
       - minio-data:/bitnami/minio/data
+      - ./platform/minio/policies:/policies:ro
     networks:
       - traffic-net
     healthcheck:
@@ -109,8 +118,8 @@ services:
     environment:
       KAFKA_BOOTSTRAP: kafka:29092
       S3_ENDPOINT: http://minio:9000
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_ACCESS_KEY: ${MINIO_SPARK_ACCESS_KEY:-svc_spark}
+      MINIO_SECRET_KEY: ${MINIO_SPARK_SECRET_KEY:-}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB:-traffic}
@@ -118,6 +127,7 @@ services:
       POSTGRES_PASSWORD: ${SVC_ETL_PASSWORD:-}
       SPARK_MASTER: local[2]
       SPARK_DRIVER_MEMORY: 2g
+      SPARK_CONF_DIR: /opt/app/platform/spark/conf
     volumes:
       - ./:/opt/app:ro
     working_dir: /opt/app
@@ -177,11 +187,11 @@ services:
       PREFECT_HOME: /data
       PYTHONPATH: /opt/app/platform/src
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_ACCESS_KEY: ${MINIO_WORKER_ACCESS_KEY:-svc_prefect}
+      MINIO_SECRET_KEY: ${MINIO_WORKER_SECRET_KEY:-}
       MINIO_BUCKET: traffic
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      AWS_ACCESS_KEY_ID: ${MINIO_WORKER_ACCESS_KEY:-svc_prefect}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_WORKER_SECRET_KEY:-}
       AWS_ENDPOINT_URL: http://minio:9000
       AWS_ALLOW_HTTP: "true"
       AWS_REGION: us-east-1
@@ -192,9 +202,12 @@ services:
       POSTGRES_USER: ${SVC_ETL_USER:-svc_etl}
       POSTGRES_PASSWORD: ${SVC_ETL_PASSWORD:-}
       MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://mlflow:5000}
+      LOG_SERVICE_NAME: prefect-worker
+      LOG_DIR: /var/log/traffic
     volumes:
       - ./:/opt/app
       - prefect-worker-data:/data
+      - observability-logs:/var/log/traffic
     working_dir: /opt/app/platform
     user: "0:0"
     networks:
@@ -221,11 +234,36 @@ services:
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB:-traffic}
       SVC_API_USER: ${SVC_API_USER:-svc_api}
-      SVC_API_PASSWORD: ${SVC_API_PASSWORD:-}
-    ports:
-      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+      SVC_API_PASSWORD: ${SVC_API_PASSWORD:?set SVC_API_PASSWORD in root .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in root .env}
+      PREFECT_API_URL: http://prefect-server:4200/api
+      LOG_SERVICE_NAME: api
+      LOG_DIR: /var/log/traffic
+    volumes:
+      - observability-logs:/var/log/traffic
     networks:
       - traffic-net
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: platform/dashboard/Dockerfile
+    image: traffic-dashboard:local
+    container_name: traffic-dashboard
+    profiles: ["serving"]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      DASHBOARD_API_URL: http://api:8000
+    networks:
+      - traffic-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 768M
 
   mlflow:
     build:
@@ -239,39 +277,36 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+    # MLflow 2.22.0 has no --allowed-hosts option; keep host access loopback-only.
     ports:
       - "127.0.0.1:5000:5000"
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
-      POSTGRES_USER: ${POSTGRES_USER:-traffic}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-traffic}
       POSTGRES_DB: ${POSTGRES_DB:-traffic}
-      SVC_MLFLOW_USER: ${SVC_MLFLOW_USER:-}
-      SVC_MLFLOW_PASSWORD: ${SVC_MLFLOW_PASSWORD:-}
+      SVC_MLFLOW_USER: ${SVC_MLFLOW_USER:-svc_mlflow}
+      SVC_MLFLOW_PASSWORD: ${SVC_MLFLOW_PASSWORD:?set SVC_MLFLOW_PASSWORD in root .env}
       MLFLOW_DB_NAME: ${MLFLOW_DB_NAME:-}
       MLFLOW_DB_SCHEMA: ${MLFLOW_DB_SCHEMA:-mlflow}
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
-      AWS_ACCESS_KEY_ID: ${MLFLOW_S3_ACCESS_KEY:-${MINIO_ROOT_USER:-minioadmin}}
-      AWS_SECRET_ACCESS_KEY: ${MLFLOW_S3_SECRET_KEY:-${MINIO_ROOT_PASSWORD:-minioadmin}}
+      AWS_ACCESS_KEY_ID: ${MLFLOW_S3_ACCESS_KEY:-svc_mlflow}
+      AWS_SECRET_ACCESS_KEY: ${MLFLOW_S3_SECRET_KEY:-}
       AWS_DEFAULT_REGION: us-east-1
       MLFLOW_ARTIFACT_BUCKET: ${MLFLOW_ARTIFACT_BUCKET:-mlflow}
-      MLFLOW_ALLOWED_HOSTS: ${MLFLOW_ALLOWED_HOSTS:-localhost:5000,127.0.0.1:5000,mlflow:5000,localhost,127.0.0.1,mlflow}
     command:
       - /bin/sh
       - -c
       - |
         python /opt/mlflow/init_db.py
-        DB_USER="$${SVC_MLFLOW_USER:-$${POSTGRES_USER}}"
-        DB_PASS="$${SVC_MLFLOW_PASSWORD:-$${POSTGRES_PASSWORD}}"
+        DB_USER="$${SVC_MLFLOW_USER}"
+        DB_PASS="$${SVC_MLFLOW_PASSWORD}"
         DB_NAME="$${MLFLOW_DB_NAME:-$${POSTGRES_DB}}"
         exec mlflow server \
           --host 0.0.0.0 \
           --port 5000 \
           --backend-store-uri "postgresql+psycopg2://$${DB_USER}:$${DB_PASS}@postgres:5432/$${DB_NAME}?options=-csearch_path%3D$${MLFLOW_DB_SCHEMA}" \
           --artifacts-destination "s3://$${MLFLOW_ARTIFACT_BUCKET}/artifacts" \
-          --serve-artifacts \
-          --allowed-hosts "$${MLFLOW_ALLOWED_HOSTS}"
+          --serve-artifacts
     networks:
       - traffic-net
     healthcheck:
@@ -286,22 +321,252 @@ services:
           cpus: "0.5"
           memory: 768M
 
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: traffic-prometheus
+    profiles: ["observability"]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=14d
+      - --web.enable-lifecycle
+    depends_on:
+      alertmanager:
+        condition: service_started
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./platform/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./platform/observability/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - ./platform/observability/test_alert_rules.yml:/etc/prometheus/test_alert_rules.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - traffic-net
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: traffic-alertmanager
+    profiles: ["observability"]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    depends_on:
+      alert-receiver:
+        condition: service_healthy
+    secrets:
+      - alert_webhook_token
+    volumes:
+      - ./platform/observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    networks:
+      - traffic-net
+
+  alert-receiver:
+    build:
+      context: .
+      dockerfile: platform/observability/alert-receiver.Dockerfile
+    image: traffic-alert-receiver:local
+    container_name: traffic-alert-receiver
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-traffic}
+      SVC_ALERT_RECEIVER_USER: ${SVC_ALERT_RECEIVER_USER:-svc_alert_receiver}
+      SVC_ALERT_RECEIVER_PASSWORD: ${SVC_ALERT_RECEIVER_PASSWORD:?set SVC_ALERT_RECEIVER_PASSWORD in root .env}
+      ALERT_WEBHOOK_TOKEN_FILE: /run/secrets/alert_webhook_token
+      LOG_DIR: /var/log/traffic
+    secrets:
+      - alert_webhook_token
+    volumes:
+      - observability-logs:/var/log/traffic
+    networks:
+      - traffic-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  loki:
+    image: grafana/loki:3.4.2
+    container_name: traffic-loki
+    profiles: ["observability"]
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./platform/observability/loki-config.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    networks:
+      - traffic-net
+
+  promtail:
+    image: grafana/promtail:3.4.2
+    container_name: traffic-promtail
+    profiles: ["observability"]
+    restart: unless-stopped
+    command: ["-config.file=/etc/promtail/config.yml"]
+    depends_on:
+      loki:
+        condition: service_started
+    volumes:
+      - ./platform/observability/promtail-config.yml:/etc/promtail/config.yml:ro
+      - observability-logs:/var/log/traffic:ro
+      - promtail-positions:/run/promtail
+    networks:
+      - traffic-net
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: traffic-grafana
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_started
+      loki:
+        condition: service_started
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in root .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_HTTP_ADDR: 0.0.0.0
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./platform/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./platform/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - traffic-net
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.8.0
+    container_name: traffic-kafka-exporter
+    profiles: ["observability"]
+    restart: unless-stopped
+    command: ["--kafka.server=kafka:29092"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - traffic-net
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    container_name: traffic-postgres-exporter
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-traffic}?sslmode=disable
+      DATA_SOURCE_USER: ${SVC_MONITOR_USER:-svc_monitor}
+      DATA_SOURCE_PASS: ${SVC_MONITOR_PASSWORD:?set SVC_MONITOR_PASSWORD in root .env}
+    networks:
+      - traffic-net
+
+  pipeline-exporter:
+    build:
+      context: .
+      dockerfile: platform/observability/pipeline-exporter.Dockerfile
+    image: traffic-pipeline-exporter:local
+    container_name: traffic-pipeline-exporter
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-traffic}
+      SVC_MONITOR_USER: ${SVC_MONITOR_USER:-svc_monitor}
+      SVC_MONITOR_PASSWORD: ${SVC_MONITOR_PASSWORD:?set SVC_MONITOR_PASSWORD in root .env}
+      LOG_DIR: /var/log/traffic
+    volumes:
+      - observability-logs:/var/log/traffic
+    networks:
+      - traffic-net
+
+  stream-lag-exporter:
+    build:
+      context: .
+      dockerfile: platform/observability/stream-lag-exporter.Dockerfile
+    image: traffic-stream-lag-exporter:local
+    container_name: traffic-stream-lag-exporter
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: traffic
+      MINIO_MONITOR_ACCESS_KEY: ${MINIO_MONITOR_ACCESS_KEY:-svc_monitor}
+      MINIO_MONITOR_SECRET_KEY: ${MINIO_MONITOR_SECRET_KEY:?set MINIO_MONITOR_SECRET_KEY in root .env}
+      SPARK_CHECKPOINT_PREFIX: checkpoints/bronze/offsets/
+      AWS_REGION: us-east-1
+      LOG_DIR: /var/log/traffic
+    volumes:
+      - observability-logs:/var/log/traffic
+    networks:
+      - traffic-net
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    container_name: traffic-cadvisor
+    profiles: ["observability"]
+    restart: unless-stopped
+    command: ["--docker_only=true", "--housekeeping_interval=30s"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    networks:
+      - traffic-net
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: traffic-node-exporter
+    profiles: ["observability"]
+    restart: unless-stopped
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/host/root
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro
+    networks:
+      - traffic-net
+
   caddy:
     image: caddy:2-alpine
     container_name: traffic-caddy
+    profiles: ["serving"]
     restart: unless-stopped
     ports:
-      - "80:80"
       - "443:443"
     volumes:
       - ./platform/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-    depends_on:
-      prefect-server:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
     networks:
       - traffic-net
 
@@ -313,6 +578,16 @@ volumes:
   prefect-worker-data:
   caddy-data:
   caddy-config:
+  observability-logs:
+  promtail-positions:
+  prometheus-data:
+  loki-data:
+  grafana-data:
+  alertmanager-data:
+
+secrets:
+  alert_webhook_token:
+    environment: ALERT_WEBHOOK_TOKEN
 
 networks:
   traffic-net:

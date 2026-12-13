@@ -46,6 +46,9 @@ Keputusan: **`Asia/Jakarta`** untuk `hour_start` dan penentuan `date`.
 
 - A6: `spark.sql.session.timeZone = Asia/Jakarta` (`build_gold.py` baris 218).
 - A7: koneksi Postgres memakai `options=-c timezone=Asia/Jakarta` (baris 138).
+- Nilai `datetime` dari Spark yang dikumpulkan ke Python diberi timezone UTC
+  sebelum di-bind ke `TIMESTAMPTZ`, agar Postgres tidak menafsirkan datetime
+  naive sebagai WIB dan menggeser instan 7 jam.
 - Dimensi: `dim_weather.local_datetime` disimpan sebagai timestamp lokal WIB;
   `dim_calendar.date` adalah tanggal kalender lokal.
 - `hour_start` disimpan `TIMESTAMPTZ` (instan), `date` disimpan `DATE` (tanggal WIB).

@@ -31,10 +31,13 @@ dibandingkan dengan `<`, jadi baris tepat pada batas umur masih disimpan.
 | Role | Hak akses |
 |---|---|
 | `svc_etl` | `SELECT`, `INSERT`, `UPDATE` pada mart; tanpa `DELETE` |
-| `svc_api` | `SELECT` pada mart |
+| `svc_api` | `SELECT` pada mart; `SELECT`/`INSERT` hanya pada `ops.api_audit`, tanpa update/delete |
 | `svc_mlflow` | memiliki schema `mlflow`; tidak punya akses mart |
 | `svc_prefect` | memiliki schema `prefect`; tidak punya akses mart; Prefect demo tetap SQLite |
-| `svc_retention` | role tambahan non-superuser; `SELECT` dan `DELETE` hanya pada empat mart historis, tanpa `INSERT`/`UPDATE` dan tanpa akses `mart_freshness` |
+| `svc_retention` | role tambahan non-superuser; `SELECT`/`DELETE` pada empat mart historis dan `ops.api_audit` (365 hari), tanpa `INSERT`/`UPDATE`, tanpa akses `mart_freshness` |
+| `svc_monitor` | `pg_monitor`, `SELECT` hanya pada `ops.pipeline_runs`; tanpa akses mart atau `ops.dq_report` |
+| `svc_alert_receiver` | `INSERT` pada `ops.alerts` dan `SELECT` hanya pada kolom deduplikasi; tanpa baca isi timeline atau perubahan/penghapusan |
+| `svc_etl`, `PUBLIC` | tidak memiliki akses ke `ops.api_audit` |
 
 `svc_retention` menjalankan cleanup bulanan. Jangan memakai akun bootstrap/superuser
 di aplikasi. Password semua role diatur terpisah melalui `\password` atau secret
@@ -47,10 +50,18 @@ store; jangan simpan password di migrasi, dokumentasi, atau Git.
 3. `003_retention_role.sql` — role maintenance least-privilege.
 4. `004_mart_contract_constraints.sql` — batas atas `violation_rate` 1. Migrasi ini
    sengaja forward-only karena `001` sudah pernah diterapkan pada Postgres lokal.
-5. `test_d1_acl.sql`, `test_002_acl.sql`, `test_retention_acl.sql` — uji ACL
+5. `005_api_audit.sql` — tabel audit API, indeks, dan ACL terbatas.
+6. `006_observability_monitor.sql` — role monitoring Postgres dengan hak baca
+   terbatas pada `ops.pipeline_runs`.
+7. `007_alert_timeline.sql` — tabel timeline Alertmanager dan role receiver dengan
+   akses insert-only serta baca kolom deduplikasi minimum.
+8. `test_d1_acl.sql`, `test_002_acl.sql`, `test_retention_acl.sql`,
+   `test_005_api_audit_acl.sql`, `test_006_observability_monitor_acl.sql` — uji ACL
    transaksional; fixture test di-rollback.
-6. `platform/ops/retention_cleanup.sql` — cleanup mart yang dijalankan sebagai
-   `svc_retention`; bukan migrasi skema dan belum menjadwalkan cron/Prefect.
+9. `test_007_alert_timeline_acl.sql` — uji ownership, ACL insert-only, dan deduplikasi
+   timeline; fixture test di-rollback.
+10. `platform/ops/retention_cleanup.sql` — cleanup mart dan audit yang dijalankan
+   sebagai `svc_retention`; bukan migrasi skema.
 
 `CREATE TABLE IF NOT EXISTS` tidak menyamakan struktur tabel lama. Setelah migrasi
 diterapkan pada database bersama, jangan mengubah migrasi yang sudah dipakai; buat
@@ -77,6 +88,12 @@ Get-Content .\platform\migrations\003_retention_role.sql -Raw |
   docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
 Get-Content .\platform\migrations\004_mart_contract_constraints.sql -Raw |
   docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\005_api_audit.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\006_observability_monitor.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\007_alert_timeline.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
 ```
 
 Jalankan test setelah migrasi:
@@ -87,6 +104,12 @@ Get-Content .\platform\migrations\test_d1_acl.sql -Raw |
 Get-Content .\platform\migrations\test_002_acl.sql -Raw |
   docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
 Get-Content .\platform\migrations\test_retention_acl.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\test_005_api_audit_acl.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\test_006_observability_monitor_acl.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+Get-Content .\platform\migrations\test_007_alert_timeline_acl.sql -Raw |
   docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
 ```
 
@@ -103,7 +126,7 @@ docker compose exec postgres psql -U traffic -d traffic
 
 ## Menjalankan cleanup
 
-Setelah migrasi `003`/`004` dan ACL test lulus, atur password `svc_retention`
+Setelah migrasi `003`–`005` dan ACL test lulus, atur password `svc_retention`
 secara aman, lalu jalankan script berikut melalui `psql` sebagai role itu:
 
 ```powershell
@@ -111,7 +134,8 @@ Get-Content .\platform\ops\retention_cleanup.sql -Raw |
   docker compose exec -T postgres psql -U svc_retention -d traffic -v ON_ERROR_STOP=1
 ```
 
-Script menghapus data lama per tabel dalam satu transaksi. Jangan menjalankannya
+Script menghapus data lama pada empat mart historis dan `ops.api_audit` dalam satu
+transaksi. Jangan menjalankannya
 ke database bersama sebelum IIM dan pemilik database menyepakati target dan backup.
 Scheduling bulanan belum termasuk dalam DDL/script ini dan harus dicatat terpisah.
 
@@ -135,4 +159,8 @@ Scheduling bulanan belum termasuk dalam DDL/script ini dan harus dicatat terpisa
 - `001`–`004` belum boleh diterapkan ke Postgres bersama sampai target database,
   backup, dan akses terbatas Tailscale disetujui. Jangan membuka port Postgres ke
   jaringan publik.
+- `005_api_audit.sql` beserta test ACL dan `006_observability_monitor.sql`
+  beserta test ACL telah diterapkan/berhasil di Postgres Compose lokal. Jangan
+  terapkan ke database bersama sebelum migrasi, backup, dan kredensial role
+  disetujui pemilik database.
 - F-10 masih mencakup API/OpenAPI di luar DDL D1; F-07 Delta adalah bukti terpisah.

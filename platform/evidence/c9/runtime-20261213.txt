@@ -1,0 +1,34 @@
+C9 — Streamlit ML panel and existing D6 alert validation
+Date: 2026-12-13
+Scope: local Docker Compose only. No shared database or remote environment touched.
+
+Dashboard UI validation
+- Rebuilt the dashboard image and recreated the local API/dashboard services.
+- `docker compose exec -T dashboard python -m unittest dashboard.ui_check -v`:
+  2 tests passed.
+- AppTest used a local in-memory HTTP fixture server, not the project API or mart.
+- Populated fixture rendered three charts and verified the panel prediction KPI
+  (16), mixed ML/fallback mode, multiple model versions, and camera filtering
+  (fixture-a: 12, fallback, baseline-seasonal-naive).
+- Empty fixture showed no prediction count, "Belum tersedia" mode/version, and
+  the explicit no-data message. Both cases had no Streamlit app exceptions.
+- Dashboard container health endpoint returned 200; Caddy HTTPS `/` returned 200.
+- AppTest's bare-mode run prints Streamlit's expected missing ScriptRunContext
+  warning; this did not produce an app exception or fail either test.
+
+Existing D6 alert validation (no new ML-specific alert added)
+- `promtool check rules /etc/prometheus/alert_rules.yml`: 3 rules found.
+- `promtool test rules /etc/prometheus/test_alert_rules.yml`: SUCCESS.
+- `amtool check-config /etc/alertmanager/alertmanager.yml`: SUCCESS; 1 receiver.
+- Postgres `ops.alerts` contains one `ServiceDown` firing and one resolved event
+  with the same existing fingerprint `c073759208e9dede`.
+- No new service failure was induced for C9; the D6 firing→resolved runtime
+  simulation is documented in `platform/evidence/f15/runtime-20261213.txt`.
+
+Limitations and follow-up
+- Fixture values prove UI rendering and filter behavior only; they are not Gold
+  or production prediction data. F-13 remains partial until the real-data
+  comparison query and browser walkthrough are recorded.
+- MLflow was restarting during the C9 validation. It was repaired afterward as
+  C1; startup compatibility and the successful Postgres/MinIO smoke test are
+  recorded in `platform/evidence/c1/runtime-20261213.txt`.

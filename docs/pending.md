@@ -1,6 +1,6 @@
 # Pending — menunggu Kesan / IIM
 
-Diperbarui: 6 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
+Diperbarui: 13 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
 
 ## B6 yang belum lengkap
 
@@ -9,6 +9,9 @@ Diperbarui: 6 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
 - [x] **`[LOCAL]` cross-dataset** `fact_vehicle_pass >= fact_violation` — 16/16
       kamera-jam pass setelah semua pesan diambil.
 - [ ] **Rerun pada Silver/Gold kanonik** milik Kesan; hasil lokal bukan pengganti.
+- [x] **Follow-up `[LOCAL]` live JGJ-167** — Silver 10 `vehicle_seen` + 1
+      `violation`, DLQ 0; Gold facts/agregat/fitur dibangun dan DQ error/cross
+      gate PASS. Sampel ini tidak menggantikan rerun kanonik.
 - [ ] **Publikasi `dq_report` ke Postgres bersama** untuk `/api/v1/quality` — lokal
       sudah, bersama menunggu ACC/apply.
 
@@ -80,14 +83,61 @@ Tindakan kanonik: jalankan `dq-run` di platform setelah Silver/Gold Kesan tersed
 
 - [x] Implementasi lokal `/api/v1/traffic`, `/api/v1/violations`,
       `/api/v1/predictions`, `/api/v1/quality`, `/health`, `/metrics`, dan OpenAPI.
-      Tes terarah 8/8 lulus; container API tersambung ke Postgres Compose lokal.
+      Tes API D2 15/15 lulus; container API pernah tersambung ke Postgres Compose
+      lokal. Tes D3 sekarang juga tercakup dalam suite penuh 104/104.
 - [x] Kredensial `svc_api` hanya disetel untuk Postgres lokal dan disimpan di root
       `.env` yang di-ignore Git. Service hanya bind ke loopback.
-- [ ] Postgres lokal belum memiliki baris mart traffic/violations/predictions;
-      endpoint terkait merespons 200 dengan daftar kosong. Isi setelah output Gold
-      kanonik A6/C5 tersedia dan A7 dipublish.
-- [ ] JWT/RBAC dan contoh respons 401/403 bukan bagian implementasi ini; tetap
-      menunggu F-16 (access matrix, audit, serta persetujuan scope).
+- [x] Postgres Compose lokal berisi mart traffic/violations/camera-day/freshness
+      dari follow-up Gold live JGJ-167; traffic dan violations viewer API memberi
+      200 dengan data non-empty yang cocok dengan SQL.
+- [ ] Data tersebut hanya sampel lokal; mart predictions masih 0 dan Gold kanonik
+      Kesan/C5 belum tersedia.
+- [x] Audit read-only Gate 0 pada 13 Desember 2026: kelima mart (`traffic`,
+      `violations`, `camera_daily`, `freshness`, `predictions`) masing-masing 0.
+      Bucket `traffic` hanya memiliki Bronze batch dan dimensi/DQ Silver; event
+      Silver dan seluruh Gold tidak ditemukan. Topik Kafka belum ada saat audit;
+      setelah pilihan live edge dikonfirmasi, tiga topik lokal dibuat.
+      `JGJ-157` sempat lolos dry-run 30 detik (360 frame, 62 deteksi kendaraan,
+      1 indikasi pelanggaran), tetapi proses producer berikutnya gagal membuka HLS
+      dan GET playlist mengembalikan 404; offset kedua topik event tetap 0. Ini
+      adalah snapshot Gate 0 awal.
+      Follow-up setelah persetujuan live edge menggunakan kamera resmi JGJ-167
+      berhasil mengirim 10 vehicle + 1 violation event; alur Bronze/Silver/Gold,
+      DQ, mart, dan API lokal tervalidasi. Rincian serta batas lokal ada di
+      `platform/evidence/f10-gate0-runtime-20261213.txt`.
+- [x] **A7 lokal dari Gold live JGJ-167** — mart traffic/violation/camera-day/
+      freshness 1/1/1/5; publish ulang mempertahankan jumlah. Timestamp diperbaiki
+      menjadi `13:00 UTC` = `20:00 WIB`; viewer API traffic/violations HTTP 200
+      cocok dengan SQL. Database bersama tidak disentuh.
+- [ ] **F-11/F-12 data cukup** — fitur saat ini 1 baris, `labeled_rows=0`,
+      predictions 0. Tunggu observasi CCTV nyata lintas jam sebelum training atau
+      inference; jangan membuat timestamp atau label sintetis.
+- [x] **F-13 live AppTest** — dashboard membaca API lokal dengan viewer JWT;
+      KPI, freshness/lag, tiga chart, filter kamera, dan actual-only comparison
+      tervalidasi. Detail `platform/evidence/f13-live-dashboard-20261213.txt`.
+- [ ] **F-13 walkthrough browser** — integrated browser menolak CA lokal Caddy
+      (`ERR_CERT_AUTHORITY_INVALID`). Jangan ubah trust store tanpa persetujuan;
+      browser demo/rekaman dan prediksi aktual masih pending.
+- [x] D3 diterapkan pada Compose lokal: JWT HS256, admin audit, trigger Prefect
+      berbasis allowlist, audit fail-closed, dan Caddy HTTPS. Tidak ada endpoint
+      login publik; token demo hanya diterbitkan oleh signer lokal.
+- [x] Backup lokal dibuat sebelum `005_api_audit.sql`; migrasi dan
+      `test_005_api_audit_acl.sql` lulus pada Postgres Compose aktif. API berjalan
+      dengan `svc_api`; role `svc_retention` mengakses cleanup tanpa password
+      dicatat di repo.
+- [x] Bootstrap MinIO lokal membuat akun `svc_prefect`, `svc_mlflow`, dan
+      `svc_spark`. Uji izin aktual membuktikan Prefect dapat membaca
+      `checkpoints/`/`dlq/` tetapi tidak dapat menulis/menghapusnya, dan akun
+      MLflow terbatas pada bucket artifact.
+- [x] Smoke test HTTPS: anonymous `401`, viewer GET mart `200`, viewer admin/trigger
+      `403`, admin audit `200`; satu run `publish-ops` berhasil dipicu sebagai
+      operator dan selesai `COMPLETED`. Audit tersimpan di `ops.api_audit`.
+- [x] Cleanup audit dijalankan sebagai `svc_retention` (0 baris expired); backup
+      Postgres pasca-migrasi dipulihkan ke database sementara dan checksum seluruh
+      8 tabel mart/ops, termasuk `ops.api_audit`, cocok. Lihat
+      `platform/evidence/f16/runtime-20261213.txt`.
+- [ ] Penerapan ke Postgres/MinIO laptop data bersama tetap menunggu persetujuan
+      pemilik dan tidak dilakukan pada sesi ini.
 
 ## Keputusan yang harus disepakati
 
@@ -103,6 +153,8 @@ Tindakan kanonik: jalankan `dq-run` di platform setelah Silver/Gold Kesan tersed
 - [x] **ADR-02** (storage/format/partisi/retensi) — `docs/adr/ADR-02-storage.md`.
 - [x] **ADR-05** (recovery/backup) — `docs/adr/ADR-05-recovery.md`.
 - [x] **Runbook** — `docs/runbook.md`.
-- [x] **F-18 coverage** — 49%, `docs/testing.md`.
+- [x] **F-18 coverage** — 63%, 115 tes setelah D4; `docs/testing.md` dan
+      `platform/evidence/f18/coverage-20261213-d4.txt`.
 - [ ] Video demo + skrip demo 10 menit.
-- [ ] Benchmark F-19 (Kesan) dan access matrix F-16 (IIM).
+- [ ] Benchmark F-19 (Kesan).
+- [x] Bukti runtime/access matrix F-16 (IIM), hanya pada Compose lokal.

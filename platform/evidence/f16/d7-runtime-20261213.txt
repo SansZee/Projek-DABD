@@ -1,0 +1,43 @@
+D7 — local Caddy ingress and threat-checklist validation
+Date: 2026-12-13
+Scope: local Docker Compose only; no shared database or remote environment touched.
+
+Caddy and route validation
+- docker compose --profile serving --profile observability config -q: passed.
+- caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile: valid.
+- Automated Compose port-binding assertions: passed.
+- HTTPS dashboard /: HTTP 200.
+- HTTPS /health: HTTP 200.
+- Anonymous GET /api/v1/traffic with valid time range: HTTP 401.
+- Viewer GET /api/v1/traffic with valid time range: HTTP 200.
+- Viewer GET /api/v1/admin/audit: HTTP 403.
+- Viewer POST /api/v1/ops/flows/ingest-batch/trigger: HTTP 403.
+- Test viewer token was issued locally and was not saved in this evidence.
+- The internal Caddy TLS certificate was used for local smoke tests; clients
+  must trust the internal CA. curl -k is not a production trust configuration.
+
+Effective Compose host-port bindings with serving and observability profiles:
+- Caddy: 0.0.0.0:443 and [::]:443 -> 443/tcp (IPv4/IPv6).
+- Grafana: 127.0.0.1:3000; Prometheus: 127.0.0.1:9090.
+- Kafka: configured private/Tailscale interface on 9092.
+- MinIO 9000/9001, MLflow 5000, Postgres 5432, and Prefect 4200: loopback.
+- No published host ports for API 8000, dashboard 8501, Alertmanager 9093,
+  or alert receiver 8000. Caddy has no host port 80 mapping.
+
+Threat-checklist result
+- HTTPS edge and API prefix routing validated.
+- API bypass ports and internal D6 endpoints are not published.
+- D3 authorization is enforced through the HTTPS ingress.
+- Service secrets remain in ignored local .env / Compose secret; no token or
+  request body was saved in logs or this evidence.
+- Windows Firewall and Tailscale ACLs were not tested from a second device.
+  Verify them before network sharing. This local demo has no WAF/rate limit and
+  its internal/self-signed CA is not a public production PKI.
+- git diff --check passed.
+
+Reproduction
+1. Start Docker Compose locally with serving; add observability if checking all
+   listed loopback/private bindings.
+2. Run the D7 validation commands in docs/access-control.md.
+3. Use a short-lived viewer token created by the local dev signer; do not
+   persist or share the token.

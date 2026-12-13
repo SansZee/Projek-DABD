@@ -586,11 +586,12 @@ def main_run(argv=None) -> int:
     settings = Settings.from_env()
     run_id = datetime.now(timezone.utc).strftime("dq-%Y%m%dT%H%M%S%f")
     datasets = args.dataset or list(DATASET_PATHS)
+    datasets = [dataset for dataset in datasets if dataset != "cross_dataset_facts"]
     results = [
         run_dataset(settings, dataset, run_id, args.degraded, args.block)
         for dataset in datasets
     ]
-    if not args.dataset or "cross_dataset_facts" in datasets:
+    if not args.dataset or "cross_dataset_facts" in args.dataset:
         results.append(run_cross_dataset(settings, run_id))
 
     if args.json:

@@ -19,8 +19,25 @@ def test_cleanup_loader_rejects_unapproved_delete_target(tmp_path: Path):
     unsafe_script = tmp_path / "unsafe_cleanup.sql"
     unsafe_script.write_text(script, encoding="utf-8")
 
-    with pytest.raises(ValueError, match="four DELETE|approved historical marts"):
+    with pytest.raises(ValueError, match="five DELETE|approved historical marts"):
         _load_cleanup_statements(unsafe_script)
+
+
+def test_cleanup_loader_requires_api_audit_retention(tmp_path: Path):
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "ops"
+        / "retention_cleanup.sql"
+    )
+    script = source.read_text(encoding="utf-8").replace(
+        "DELETE FROM ops.api_audit\nWHERE ts < now() - INTERVAL '365 days';\n\n",
+        "",
+    )
+    missing_audit_cleanup = tmp_path / "missing_audit_cleanup.sql"
+    missing_audit_cleanup.write_text(script, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="five DELETE|approved historical marts"):
+        _load_cleanup_statements(missing_audit_cleanup)
 
 
 def test_retention_flow_refuses_non_local_database_target():

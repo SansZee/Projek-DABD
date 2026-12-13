@@ -1,0 +1,45 @@
+F-15 / D6 — local alert and notification validation
+Date: 2026-12-13
+Scope: local Docker Compose only; no shared database or remote environment touched.
+
+Implementation
+- Prometheus rules: JobFailed (5m, critical), StreamLagHigh (5m, warning),
+  and ServiceDown (2m, critical); all carry owner and runbook annotations.
+- Alertmanager sends authenticated firing/resolved webhooks using a Compose
+  secret to an internal-only receiver.
+- Receiver appends idempotent lifecycle events to ops.alerts and writes JSON
+  events to the D5 log volume/Loki.
+- svc_alert_receiver can INSERT and SELECT only fingerprint/status/start-time
+  columns for conflict handling; it cannot read event contents, UPDATE, or DELETE.
+- Spark is excluded from ServiceDown because its streaming drivers are on-demand.
+
+Validation results
+- Complete platform suite: 133 passed, 55 warnings; coverage 64%.
+- Pylance Python syntax check: no syntax errors. Pylance import diagnostics
+  could not resolve external packages with its selected environment; the uv
+  test environment and Docker image both resolved dependencies successfully.
+- docker compose config passed.
+- promtool check rules found all three rules; promtool rule behavior tests passed,
+  including threshold/duration and checkpoint/Spark-idle exclusions.
+- amtool check-config passed.
+- Migration 007 and test_007_alert_timeline_acl.sql passed on local Postgres;
+  transaction test verified receiver restrictions and deduplication.
+- Receiver accepted authenticated test notifications and rejected missing or
+  incorrect credentials in unit tests.
+- Alertmanager API end-to-end notification test produced firing then resolved
+  events with the same fingerprint in ops.alerts.
+- Real ServiceDown trigger test: stopping pipeline-exporter caused the Prometheus
+  alert to fire; restarting it cleared the alert. Both statuses were recorded
+  with fingerprint c073759208e9dede, and the exporter was restored.
+- Loki query returned the alert-receiver JSON lifecycle events.
+- Prometheus scraped alert-receiver with up=1. Alertmanager and receiver have no
+  host-published ports; Prometheus remains bound to 127.0.0.1:9090.
+
+Reproduction
+1. Configure SVC_ALERT_RECEIVER_PASSWORD and ALERT_WEBHOOK_TOKEN in root .env.
+2. Apply platform/migrations/007_alert_timeline.sql and its test after migrations
+   001–006; set the local role password out of band.
+3. Start with docker compose --profile serving --profile observability up -d --build.
+4. Run promtool check/test and amtool checks listed in docs/observability.md.
+5. To observe a real local transition, stop then restart pipeline-exporter and
+   query ops.alerts for ServiceDown firing/resolved rows with the same fingerprint.

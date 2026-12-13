@@ -1,13 +1,15 @@
 https://localhost {
-  tls internal
+	tls internal
 
-  handle_path /prefect/* {
-    reverse_proxy prefect-server:4200
-  }
+	handle /api/* {
+		reverse_proxy api:8000
+	}
 
-  handle_path /minio/* {
-    reverse_proxy minio:9001
-  }
+	handle /health {
+		reverse_proxy api:8000
+	}
 
-  respond "Traffic Violation Mesh" 200
+	handle {
+		reverse_proxy dashboard:8501
+	}
 }

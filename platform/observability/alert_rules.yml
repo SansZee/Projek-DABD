@@ -1,0 +1,38 @@
+groups:
+  - name: traffic-d6
+    rules:
+      - alert: JobFailed
+        expr: traffic_pipeline_last_run_failed == 1
+        for: 5m
+        labels:
+          severity: critical
+          owner: IIM
+        annotations:
+          summary: "Latest run failed for flow {{ $labels.flow }}"
+          description: "The latest recorded run for {{ $labels.flow }} has remained failed for five minutes."
+          runbook: "docs/observability.md"
+
+      - alert: StreamLagHigh
+        expr: |
+          sum by (topic) (traffic_spark_checkpoint_lag_messages) > 5000
+          and on() (traffic_spark_checkpoint_available == 1)
+          and on() (traffic_stream_lag_refresh_success == 1)
+        for: 5m
+        labels:
+          severity: warning
+          owner: IIM
+        annotations:
+          summary: "Bronze stream lag is high for {{ $labels.topic }}"
+          description: "Checkpoint-backed Kafka lag has exceeded 5000 messages for five minutes."
+          runbook: "docs/observability.md"
+
+      - alert: ServiceDown
+        expr: up{job!="spark"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          owner: IIM
+        annotations:
+          summary: "Prometheus target {{ $labels.job }} is down"
+          description: "Target {{ $labels.instance }} has been unreachable for two minutes."
+          runbook: "docs/observability.md"

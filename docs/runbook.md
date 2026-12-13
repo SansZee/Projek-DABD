@@ -13,8 +13,11 @@ kecuali disebut lain.
 ## 2. Start / stop stack
 
 ```powershell
-# start yang dipakai Kayla
-docker compose up -d minio prefect-server prefect-worker
+# Isi root .env: kredensial root, svc_prefect, svc_mlflow, svc_spark.
+# Bootstrap bucket dan policy dengan root sebelum worker/service dimulai.
+docker compose up -d minio
+bash scripts/init_minio.sh
+docker compose up -d prefect-server prefect-worker
 docker compose ps
 
 # stop tanpa menghapus data
@@ -172,12 +175,19 @@ Get-Content .\platform\migrations\003_retention_role.sql -Raw |
 Get-Content .\platform\migrations\004_mart_contract_constraints.sql -Raw |
   docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
 
+Get-Content .\platform\migrations\005_api_audit.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+
 Get-Content .\platform\migrations\test_retention_acl.sql -Raw |
+  docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
+
+Get-Content .\platform\migrations\test_005_api_audit_acl.sql -Raw |
   docker compose exec -T postgres psql -U traffic -d traffic -v ON_ERROR_STOP=1
 ```
 
-Uji retention menggunakan fixture dalam transaksi yang di-rollback. Setelah ACL test
-lulus dan password `svc_retention` dibuat secara aman, cleanup manual dapat dijalankan:
+Uji retention menggunakan fixture dalam transaksi yang di-rollback. Setelah migrasi
+`005_api_audit.sql`/ACL test lulus dan password `svc_retention` dibuat secara aman,
+cleanup manual dapat dijalankan:
 
 ```powershell
 Get-Content .\platform\ops\retention_cleanup.sql -Raw |
@@ -185,7 +195,8 @@ Get-Content .\platform\ops\retention_cleanup.sql -Raw |
 ```
 
 Cleanup menghapus traffic/violation/daily lebih tua dari 365 hari dan predictions
-lebih tua dari 180 hari (WIB); `mart_freshness` tidak disentuh. Deployment Prefect
+lebih tua dari 180 hari (WIB), serta `ops.api_audit` lebih tua dari 365 hari;
+`mart_freshness` tidak disentuh. Deployment Prefect
 `retention-cleanup` terdaftar untuk tanggal 1 setiap bulan pukul 03.00 WIB
 (`0 3 1 * *`, `Asia/Jakarta`), hanya ke `postgres:5432/traffic` lokal. Secret
 dibaca dari `platform/.env` yang di-gitignore dan tidak disimpan di YAML/Compose.
@@ -218,40 +229,104 @@ diterapkan/diuji; `publish-ops` lokal menghasilkan 3 run + 19 DQ dan tetap sama
 setelah publish ulang. Jangan jalankan cleanup di Postgres bersama sebelum target
 dan backup disetujui. Tidak perlu menjalankan `VACUUM` manual untuk volume demo.
 
-## 6d. API lokal (D2 / F-10)
+## 6d. API, JWT, audit, dan trigger Prefect (D2/D3 / F-10/F-16)
 
-API hanya tersedia lewat profile `serving` dan bind ke loopback; belum ada routing
-publik/Caddy atau JWT/RBAC. Pastikan Postgres Compose lokal sehat, migrasi `001`
-dan `002` sudah diterapkan, dan password role `svc_api` cocok dengan
-`SVC_API_PASSWORD` di root `.env` yang di-ignore Git.
+API berjalan pada network internal Compose di belakang Caddy HTTPS (`443`); port
+`80` dan publikasi port API langsung ke host ditutup. Pastikan Postgres Compose
+lokal sehat, migrasi `001`–`005` sudah diterapkan, password role `svc_api` cocok
+dengan `SVC_API_PASSWORD`, dan `JWT_SECRET` memiliki setidaknya 32 byte. Semua
+nilai rahasia hanya disimpan di root `.env` yang di-ignore Git.
 
 ```powershell
-# Port default 8000. Jika sudah dipakai, pilih port lokal lain:
-$env:API_HOST_PORT = '8001'
-docker compose --profile serving up -d --build api
+docker compose --profile serving up -d --build api dashboard caddy
 
-Invoke-RestMethod http://127.0.0.1:8001/health
-Invoke-WebRequest http://127.0.0.1:8001/docs -UseBasicParsing
-Invoke-WebRequest http://127.0.0.1:8001/metrics -UseBasicParsing
+# Caddy memakai CA internal; -k hanya untuk smoke test lokal.
+curl.exe -k https://localhost/health
+
+# Token demo 8 jam, hanya dibuat dari CLI lokal; tidak ada endpoint login.
+Push-Location .\platform
+$env:DEV_TOKEN_SIGNING_ENABLED = 'true'
+$viewerToken = (uv run python -m traffic_platform.dev_token --sub demo-viewer --role viewer).Trim()
+$operatorToken = (uv run python -m traffic_platform.dev_token --sub demo-operator --role operator).Trim()
+$adminToken = (uv run python -m traffic_platform.dev_token --sub demo-admin --role admin).Trim()
+Remove-Item Env:\DEV_TOKEN_SIGNING_ENABLED
+Pop-Location
+
+# Buka https://localhost/ dan masukkan $viewerToken pada field JWT viewer.
+# Dashboard hanya memakai token tersebut untuk GET API; token tidak ada di URL.
+
+curl.exe -k -H "Authorization: Bearer $viewerToken" https://localhost/api/v1/predictions
+# Viewer boleh GET mart; gunakan filter waktu jika dibutuhkan.
+curl.exe -k -i -H "Authorization: Bearer $viewerToken" https://localhost/api/v1/admin/audit
+# Harus 403; response tercatat di ops.api_audit.
+# Admin dapat membaca audit.
+curl.exe -k -H "Authorization: Bearer $adminToken" https://localhost/api/v1/admin/audit
+# Operator/admin dapat trigger deployment allowlist dengan parameter default.
+curl.exe -k -X POST -H "Authorization: Bearer $operatorToken" `
+  https://localhost/api/v1/ops/flows/ingest-batch/trigger
 ```
 
-Endpoint baca memakai ISO 8601 dengan offset (`from` inklusif, `to` eksklusif);
-contoh untuk PowerShell:
+Traffic dan violations memakai ISO 8601 dengan offset (`from` inklusif, `to`
+eksklusif). Predictions juga menerima tanggal `YYYY-MM-DD` sebagai batas kalender
+WIB; `from` dan `to` harus dikirim berpasangan. Jika keduanya tidak diberikan,
+predictions mengembalikan baris terbaru per kamera. Contoh query melalui Caddy:
 
 ```powershell
 $from = [uri]::EscapeDataString('2026-12-06T00:00:00+07:00')
 $to = [uri]::EscapeDataString('2026-12-07T00:00:00+07:00')
-Invoke-RestMethod "http://127.0.0.1:8001/api/v1/traffic?from=$from&to=$to"
-Invoke-RestMethod "http://127.0.0.1:8001/api/v1/violations?from=$from&to=$to"
-Invoke-RestMethod "http://127.0.0.1:8001/api/v1/predictions?from=$from&to=$to"
-Invoke-RestMethod "http://127.0.0.1:8001/api/v1/quality?date=2026-12-06"
+curl.exe -k -H "Authorization: Bearer $viewerToken" "https://localhost/api/v1/traffic?from=$from&to=$to"
+curl.exe -k -H "Authorization: Bearer $viewerToken" "https://localhost/api/v1/violations?from=$from&to=$to"
+curl.exe -k -H "Authorization: Bearer $viewerToken" "https://localhost/api/v1/predictions?from=$from&to=$to"
+curl.exe -k -H "Authorization: Bearer $viewerToken" "https://localhost/api/v1/quality?date=2026-12-06"
+curl.exe -k -H "Authorization: Bearer $viewerToken" `
+  "https://localhost/api/v1/camera-daily?from=2026-12-06&to=2026-12-07"
+
+# Tanpa rentang waktu: prediksi terbaru per kamera.
+curl.exe -k -H "Authorization: Bearer $viewerToken" "https://localhost/api/v1/predictions"
 ```
 
-`/openapi.json` dan `/docs` mendokumentasikan kontrak API. Rentang waktu/tanggal
-tidak valid menghasilkan 400. Jika tabel mart belum terisi, endpoint tetap 200
-dengan daftar kosong; ini bukan bukti integrasi Gold. Hentikan dengan
-`docker compose --profile serving stop api`. Jangan klaim F-10 lengkap: 401/403
-dan audit menunggu F-16.
+Semua endpoint `/api/v1/*` mensyaratkan Bearer JWT HS256 dengan `iss=traffic-mesh`,
+`aud=traffic-api`, `sub`, `role`, `iat`, dan `exp`. Semua role boleh GET mart;
+operator/admin boleh trigger enam deployment allowlist; admin saja boleh membaca
+audit. Trigger memakai parameter deployment default dan menolak body input. Jika
+audit gagal ditulis, request API gagal tertutup dengan 503. Query string, body,
+token, dan IP tidak disimpan dalam audit. `/health` dan `/metrics` tidak diaudit;
+metrics tidak diproxy Caddy.
+
+Rentang waktu/tanggal tidak valid menghasilkan 400. Predictions mengembalikan
+`{items, count}` dan setiap item memiliki `is_fallback`. Jika tabel mart belum
+terisi, endpoint tetap 200 dengan `items: []` dan `count: 0`; ini bukan bukti
+integrasi Gold. Matikan API dengan `docker compose --profile serving stop api`.
+
+### Walkthrough dashboard D4
+
+1. Jalankan service serving seperti di atas; dashboard tidak membuka port host
+   sendiri dan hanya dapat diakses melalui Caddy HTTPS pada port 443.
+2. Terbitkan JWT role `viewer` dengan signer lokal, lalu tempelkan di field
+   tersembunyi **JWT viewer** pada sidebar. Dashboard tidak menerbitkan atau
+   menyimpan token di URL. Token berlaku sesuai `exp`; terbitkan ulang jika API
+   membalas 401.
+3. Pilih rentang kalender WIB, kamera, dan jenis pelanggaran. Rata-rata kendaraan
+   dan pelanggaran memakai jam yang memiliki data kendaraan; jam tanpa pelanggaran
+   dihitung nol. Filter jenis memengaruhi jumlah/grafik pelanggaran, sedangkan
+   violation rate tetap memakai seluruh jenis sesuai `mart_camera_daily`.
+4. Freshness Gold mengambil `max(updated_at)` dari `gold_fact_vehicle_pass`,
+   `gold_fact_violation`, dan `gold_features_camera_hourly`. Lag stream adalah
+   selisih terhadap `max(max_event_ts)` dari `silver_vehicle_seen` dan
+   `silver_violation`. DQ pass rate menggunakan baris ringkasan `__dataset__`
+   untuk tanggal akhir yang dipilih.
+5. KPI prediksi menampilkan jumlah dan jam target dari baris terbaru per kamera
+   pada API tanpa batas tanggal;
+   grafik prediksi-vs-aktual memakai rentang tanggal terpilih dan memilih
+   `predicted_at` terbaru per kamera/jam. Bandingkan angka grafik dengan query
+   pembanding di `docs/ml-serving-contract.md` §3.
+
+Jika mart belum berisi Gold/prediksi, dashboard menampilkan empty state; jangan
+mengisi data mock. Untuk mematikan ingress serving lokal:
+
+```powershell
+docker compose --profile serving stop api dashboard caddy
+```
 
 ## 7. Backup dan restore
 

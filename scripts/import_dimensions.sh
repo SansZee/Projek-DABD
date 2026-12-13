@@ -14,7 +14,7 @@ docker compose exec -T \
   -e KAYLA_MINIO_SECRET_KEY \
   minio sh -ceu '
     mc alias set kayla "$KAYLA_MINIO_ENDPOINT" "$KAYLA_MINIO_ACCESS_KEY" "$KAYLA_MINIO_SECRET_KEY" >/dev/null
-    mc alias set local http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
+    mc alias set local http://localhost:9000 "$MINIO_SPARK_ACCESS_KEY" "$MINIO_SPARK_SECRET_KEY" >/dev/null
     for name in dim_camera dim_weather dim_calendar; do
       mc mirror --overwrite "kayla/traffic/silver/$name" "local/traffic/silver/$name"
     done

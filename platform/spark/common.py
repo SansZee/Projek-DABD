@@ -15,10 +15,10 @@ def spark_session(app_name):
             "org.apache.spark.sql.delta.catalog.DeltaCatalog",
         )
         .config("spark.hadoop.fs.s3a.endpoint", os.environ.get("S3_ENDPOINT", "http://minio:9000"))
-        .config("spark.hadoop.fs.s3a.access.key", os.environ.get("MINIO_ROOT_USER", "minioadmin"))
+        .config("spark.hadoop.fs.s3a.access.key", os.environ.get("MINIO_ACCESS_KEY", ""))
         .config(
             "spark.hadoop.fs.s3a.secret.key",
-            os.environ.get("MINIO_ROOT_PASSWORD", "minioadmin"),
+            os.environ.get("MINIO_SECRET_KEY", ""),
         )
         .config("spark.hadoop.fs.s3a.path.style.access", "true")
         .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")

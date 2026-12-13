@@ -10,10 +10,12 @@ import psycopg2
 
 
 def main() -> int:
-    user = os.getenv("SVC_MLFLOW_USER") or os.getenv("MLFLOW_DB_USER") or os.getenv("POSTGRES_USER", "traffic")
-    password = os.getenv("SVC_MLFLOW_PASSWORD") or os.getenv("MLFLOW_DB_PASSWORD") or os.getenv("POSTGRES_PASSWORD", "traffic")
+    user = os.getenv("SVC_MLFLOW_USER", "svc_mlflow").strip()
+    password = os.getenv("SVC_MLFLOW_PASSWORD", "").strip()
     target_db = os.getenv("MLFLOW_DB_NAME") or os.getenv("POSTGRES_DB", "traffic")
     target_schema = os.getenv("MLFLOW_DB_SCHEMA", "mlflow")
+    if not password:
+        raise RuntimeError("SVC_MLFLOW_PASSWORD is required")
 
     for ident in (target_db, target_schema):
         if not re.fullmatch(r"[A-Za-z0-9_]+", ident):
@@ -30,14 +32,20 @@ def main() -> int:
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT 1 FROM information_schema.schemata WHERE schema_name = %s",
+                """
+                SELECT n.nspowner = r.oid
+                FROM pg_namespace AS n
+                JOIN pg_roles AS r ON r.rolname = current_user
+                WHERE n.nspname = %s
+                """,
                 (target_schema,),
             )
-            if cur.fetchone() is None:
-                cur.execute(f'CREATE SCHEMA "{target_schema}"')
-                print(f"Schema MLflow '{target_schema}' dibuat di DB '{target_db}'.")
-            else:
-                print(f"Schema MLflow '{target_schema}' sudah siap di DB '{target_db}'.")
+            result = cur.fetchone()
+            if result is None or not result[0]:
+                raise RuntimeError(
+                    f"Schema MLflow '{target_schema}' must exist and be owned by {user}"
+                )
+            print(f"Schema MLflow '{target_schema}' siap di DB '{target_db}'.")
     finally:
         conn.close()
     return 0

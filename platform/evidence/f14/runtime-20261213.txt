@@ -1,0 +1,43 @@
+F-14 / D5 — local observability validation
+Date: 2026-12-13
+Scope: local Docker Compose only; no shared database or remote environment touched.
+
+Implementation
+- Prometheus, Loki, Promtail, Grafana, Kafka/Postgres exporters, cAdvisor,
+  node-exporter, and application metrics exporters run under the observability
+  profile.
+- Grafana and Prometheus bind to 127.0.0.1:3000 and 127.0.0.1:9090. Loki and
+  exporters have no host-published ports.
+- Traffic Operations dashboard is provisioned in Grafana.
+- API and pipeline logs are JSON with run_id; Promtail sends the shared log
+  volume to Loki without using the Docker socket.
+- PostgreSQL monitor role and MinIO checkpoint reader have restricted access.
+
+Validation results
+- Platform tests: 126 passed; 55 existing FastAPI/NumPy warnings.
+- docker compose config -q, YAML/JSON parsing, Bash syntax checks, and
+  git diff --check passed.
+- Migration 006 and test_006_observability_monitor_acl.sql passed; test_005_api_audit_acl.sql passed.
+- MinIO monitor policy allowed listing the Bronze offset checkpoint prefix
+  and denied listing the Silver prefix.
+- FastAPI /health returned 200 and emitted valid structured JSON.
+- Grafana health and Prometheus/Loki datasource checks passed; Traffic
+  Operations dashboard was provisioned.
+- Prometheus permanent targets were UP and pg_up was 1. Pipeline metrics
+  refreshed successfully.
+- Stream metrics refreshed successfully. traffic_spark_checkpoint_available
+  was 0 because no Bronze checkpoint existed; lag was not represented as a
+  fabricated zero.
+- Loki returned the validation JSON event when queried by run_id.
+- The Spark target reported UP during a local Spark UI smoke test. It is
+  expected to be DOWN when the on-demand Spark driver is idle.
+
+Reproduction
+1. Configure the required local secrets in the root .env; never commit them.
+2. Apply migration 006 and run its ACL test using the commands in
+   docs/observability.md and platform/migrations/README.md.
+3. Run scripts/init_minio_monitor.sh, then start with:
+   docker compose --profile serving --profile observability up -d --build
+4. Open Grafana at http://127.0.0.1:3000 and Prometheus at
+   http://127.0.0.1:9090. Run scripts/run_bronze.sh to observe the Spark target
+   while its driver is active.

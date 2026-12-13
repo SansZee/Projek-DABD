@@ -42,6 +42,14 @@ def upsert(conn, table, columns, rows, keys):
     print(f"{table}: rows={len(rows)} upsert")
 
 
+def _as_utc_timestamp(value):
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+    return value
+
+
 def build_frames(spark):
     features = read_gold(spark, "features_camera_hourly")
     traffic = features.select("camera_id", "hour_start", "vehicle_count")
@@ -140,7 +148,10 @@ def main():
     try:
         for name, (frame, columns, keys) in targets.items():
             # shortcut: collect to driver; move to COPY/staging before ~100k rows.
-            rows = [tuple(row) for row in frame.select(*columns).collect()]
+            rows = [
+                tuple(_as_utc_timestamp(value) for value in row)
+                for row in frame.select(*columns).collect()
+            ]
             upsert(conn, name, columns, rows, keys)
     finally:
         conn.close()

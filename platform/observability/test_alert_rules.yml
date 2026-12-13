@@ -1,0 +1,92 @@
+rule_files:
+  - alert_rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'traffic_pipeline_last_run_failed{flow="ingest-batch"}'
+        values: "1+0x5"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: JobFailed
+        exp_alerts:
+          - exp_labels:
+              flow: ingest-batch
+              owner: IIM
+              severity: critical
+            exp_annotations:
+              summary: "Latest run failed for flow ingest-batch"
+              description: "The latest recorded run for ingest-batch has remained failed for five minutes."
+              runbook: docs/observability.md
+
+  - interval: 1m
+    input_series:
+      - series: 'traffic_spark_checkpoint_lag_messages{topic="traffic.vehicle_seen.v1",partition="0"}'
+        values: "6001+0x5"
+      - series: "traffic_spark_checkpoint_available"
+        values: "1+0x5"
+      - series: "traffic_stream_lag_refresh_success"
+        values: "1+0x5"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: StreamLagHigh
+        exp_alerts:
+          - exp_labels:
+              topic: traffic.vehicle_seen.v1
+              owner: IIM
+              severity: warning
+            exp_annotations:
+              summary: "Bronze stream lag is high for traffic.vehicle_seen.v1"
+              description: "Checkpoint-backed Kafka lag has exceeded 5000 messages for five minutes."
+              runbook: docs/observability.md
+
+  - interval: 1m
+    input_series:
+      - series: 'traffic_spark_checkpoint_lag_messages{topic="traffic.vehicle_seen.v1",partition="0"}'
+        values: "9000+0x5"
+      - series: "traffic_spark_checkpoint_available"
+        values: "1+0x5"
+      - series: "traffic_stream_lag_refresh_success"
+        values: "0+0x5"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: StreamLagHigh
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'traffic_spark_checkpoint_lag_messages{topic="traffic.vehicle_seen.v1",partition="0"}'
+        values: "9000+0x5"
+      - series: "traffic_spark_checkpoint_available"
+        values: "0+0x5"
+      - series: "traffic_stream_lag_refresh_success"
+        values: "1+0x5"
+      - series: 'up{job="spark",instance="traffic-spark-bronze:4040"}'
+        values: "0+0x5"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: StreamLagHigh
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: ServiceDown
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'up{job="pipeline-exporter",instance="pipeline-exporter:9101"}'
+        values: "0+0x3"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels:
+              job: pipeline-exporter
+              instance: pipeline-exporter:9101
+              owner: IIM
+              severity: critical
+            exp_annotations:
+              summary: "Prometheus target pipeline-exporter is down"
+              description: "Target pipeline-exporter:9101 has been unreachable for two minutes."
+              runbook: docs/observability.md

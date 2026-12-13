@@ -1,0 +1,85 @@
+Gate 0 — read-only data and target audit
+Date: 2026-12-13 20:02 Asia/Jakarta
+Scope: local traffic-mesh Compose only. No ingest, build, publish, or event-data
+writes were performed during Gate 0.
+
+Runtime target
+- Compose services `traffic-minio` and `traffic-postgres` were healthy.
+- MinIO host ports were bound to 127.0.0.1:9000/9001; Postgres was bound to
+  127.0.0.1:5432.
+- The running worker configuration resolved to bucket `traffic`, MinIO
+  `http://minio:9000`, and Postgres `postgres:5432/traffic`.
+
+MinIO snapshot
+- `traffic/bronze/`: 10 objects, all five batch payload/manifest pairs from
+  2026-12-06 (registry, calendar, and three weather snapshots).
+- `s3://traffic/bronze` was not a Delta table; no stream Bronze Delta was found.
+- Silver Delta dimensions: `dim_camera` 152 rows, `dim_weather` 54 rows
+  (2026-12-06 19:00 through 2026-12-08 22:00 local time), and `dim_calendar`
+  55 rows (2026-01-01 through 2027-12-31).
+- Silver stream tables `traffic.vehicle_seen.v1` and `traffic.violation.v1`
+  were absent. `gold/` contained zero objects; A6 facts/aggregates/features,
+  C2 ML features, and C5 predictions were absent.
+- Read-only object listing found 14 objects under `silver/` (dimension and DQ
+  data) and zero under `gold/`.
+
+Postgres snapshot
+- Read-only transaction against database `traffic` found:
+  `mart_traffic_hourly=0`, `mart_violation_hourly=0`, `mart_camera_daily=0`,
+  `mart_freshness=0`, and `mart_predictions=0`.
+
+Event-source availability
+- Kafka listed only `__consumer_offsets`; neither required traffic topic existed.
+- Read-only offset lookups for `traffic.vehicle_seen.v1` and
+  `traffic.violation.v1` returned no matching topic-partitions.
+- No local video files with extensions mp4, mkv, avi, mov, or ts were found in
+  the project workspace.
+
+Follow-up after the user selected live edge
+- The project `.venv` runs Python 3.12.13 with OpenCV, Ultralytics, Confluent
+  Kafka, and fastavro available; `yolo11l.pt` exists locally.
+- Official registry lookup confirmed camera 157 maps to the project's
+  `ATCS_jogokaryan` HLS path.
+- A bounded 30-second dry-run succeeded: 360 frames read, 120 processed,
+  62 vehicle detections, one violation indication, and `kafka_delivered=0`.
+- The three local topics were then created with 3 partitions, replication
+  factor 1, and 7-day retention, matching `scripts/create_topics.sh`.
+- The subsequent bounded Kafka-mode run failed because OpenCV could not open
+  the HLS stream. A later GET of the same playlist returned HTTP 404 (the
+  earlier HEAD had returned 200). Read-only offsets remained 0 on all
+  partitions of both event topics; no event was delivered.
+
+Decision
+- Gate 0 records the initial snapshot only. At that point a real feed had worked
+  briefly in dry-run but was unavailable to the producer; no Silver/Gold build
+  or mart publish was performed during the audit.
+- Historical A6/A7 counts in `docs/evidence.md` do not describe the active
+  runtime snapshot above. They are retained as historical run evidence.
+- The local mirror bucket/path is not treated as canonical or as proof of
+  non-synthetic source data.
+
+Follow-up — live edge to local marts (2026-12-13)
+- After the user approved the live-edge source, official camera `JGJ-167`
+  produced 11 real events in a bounded 30-second run: 10 vehicle-seen and
+  1 violation. Kafka delivery reported 11 delivered / 0 failed.
+- Bronze contained 11 records. Silver produced 10 `vehicle_seen`, 1
+  `violation`, and 0 DLQ records. DQ error checks and cross-dataset gate passed;
+  the existing `dim_camera.adm4_coverage` warning remains (20/152 cameras).
+- Gold built 8 vehicle facts, 1 violation fact, 1 traffic aggregate,
+  1 violation-hour aggregate, and 1 camera-hour feature. C2 produced one
+  feature row and zero labels; training and inference remain blocked until
+  additional real observations provide labels.
+- Initial A7 publish exposed a 7-hour timestamp shift: Spark-collected naive
+  datetimes were interpreted as WIB by the Postgres session. `publish_marts.py`
+  now binds collected datetimes as UTC-aware values. The two verified local
+  mart keys were corrected transactionally as `svc_etl`, then A7 was run twice.
+- Final local counts after both publishes: traffic 1, violations 1, camera-day
+  1, freshness 5; predictions 0. Both traffic and violation `hour_start` are
+  `2026-12-13 13:00 UTC` / `20:00 Asia/Jakarta`; counts are 8 vehicles and
+  1 violation. Freshness timestamps are UTC-correct, and no old `06:00 UTC`
+  shifted keys remain. The second publish preserved these row counts.
+- Viewer API checks through local Caddy returned HTTP 200 for traffic and
+  violations, each with one row matching the SQL values and timestamp.
+- Validation: `py_compile` succeeded and `platform/tests/test_dq.py` reported
+  14 passed. All ingest, storage, mart, and API checks above used local Compose;
+  no shared database was accessed.

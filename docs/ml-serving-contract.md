@@ -39,10 +39,13 @@ Catatan penting:
 ## 2. Kontrak Endpoint API (`GET /api/v1/predictions`)
 
 - **Query parameters:**
-  - `camera_id` (opsional, string, mis. `JGJ-157`; jika kosong kembalikan semua kamera aktif)
-  - `from` (opsional, ISO-8601 datetime/date; tanggal invalid → HTTP `400`)
-  - `to` (opsional, ISO-8601 datetime/date; tanggal invalid → HTTP `400`)
-- **Auth:** JWT (`viewer`, `operator`, `admin` diperbolehkan `GET`; tanpa token → `401`).
+  - `camera_id` (opsional, string, mis. `JGJ-157`; jika kosong kembalikan kamera yang memiliki baris prediksi)
+  - `from` dan `to` (opsional sebagai pasangan; tanggal ISO `YYYY-MM-DD` ditafsirkan sebagai tengah malam WIB, datetime harus menyertakan offset; batas `from` inklusif dan `to` eksklusif).
+  - Jika kedua batas waktu tidak dikirim, kembalikan prediksi terbaru yang tersedia per kamera; jika hanya salah satu dikirim atau format/rentangnya tidak valid, kembalikan HTTP `400`.
+- **Auth (D3/F-16):** semua role (`viewer`, `operator`, `admin`) boleh GET mart;
+  Bearer JWT wajib,   token tidak ada/tidak valid → `401`. Claims wajib `sub`, `role`,
+  `iss=traffic-mesh`, `aud=traffic-api`, `iat`, `exp`; demo token berlaku 8 jam.
+  Viewer tidak boleh trigger flow atau membaca audit.
 - **Contoh respons `200 OK`:**
 
 ```json
@@ -67,18 +70,29 @@ Catatan penting:
 
 ## 3. Spesifikasi Panel ML di Dashboard Streamlit (D4 / F-13)
 
-Panel ML menampilkan 4 elemen utama sesuai filter `camera_id` dan rentang tanggal yang dipilih:
+Panel ML menampilkan empat elemen. KPI prediksi memakai endpoint tanpa batas tanggal
+(baris terbaru per kamera), sedangkan grafik memakai rentang tanggal terpilih.
+Keduanya mengikuti filter kamera.
 
 | Elemen Panel | Sumber Kolom | Keterangan Tampilan |
 |---|---|---|
-| **1. KPI Prediksi Jam Depan** | `mart.mart_predictions.predicted_count` (baris `hour_start` terbaru) | Angka bulat kendaraan/jam + badge mode (`ML` vs `Fallback < 14 hari` jika `model_version = 'baseline-seasonal-naive'`) |
-| **2. Grafik Prediksi vs Aktual** | Join `mart.mart_predictions` (`hour_start`, `predicted_count`) dengan `mart.mart_traffic_hourly` (`hour_start`, `vehicle_count`) | Line chart dua seri (`Actual` vs `Predicted`) per jam |
-| **3. Versi & Status Model Aktif** | `mart.mart_predictions.model_version` | Tampilkan versi model (`traffic-forecast/vX` atau `baseline-seasonal-naive`) |
-| **4. Freshness Prediksi** | `max(mart.mart_predictions.predicted_at)` | Timestamp update terakhir `batch_inference` |
+| **1. KPI Prediksi Jam Depan** | `mart.mart_predictions.predicted_count` (jam target terbaru) | Jumlah prediksi terbaru per kamera; jika versi berbeda tampil `multiple` |
+| **2. Grafik Prediksi vs Aktual** | `mart.mart_predictions` dan `mart.mart_traffic_hourly` | Line chart `Actual` vs `Predicted`; pilih `predicted_at` terbaru per kamera/jam |
+| **3. Versi & Status Model Aktif** | `mart.mart_predictions.model_version`, `is_fallback` | Tampilkan versi model dan mode `ML`, `Fallback`, atau `Campuran` |
+| **4. Freshness Prediksi** | `max(mart.mart_predictions.predicted_at)` pada jam target terbaru | Timestamp update terakhir `batch_inference` |
 
 Query SQL pembanding (prediksi vs aktual):
 
 ```sql
+WITH latest_predictions AS (
+    SELECT DISTINCT ON (camera_id, hour_start)
+        camera_id, hour_start, predicted_count, model_version, predicted_at
+    FROM mart.mart_predictions
+    WHERE camera_id = :camera_id
+      AND hour_start >= :from_ts
+      AND hour_start < :to_ts
+    ORDER BY camera_id, hour_start, predicted_at DESC, model_version DESC
+)
 SELECT
     p.camera_id,
     p.hour_start,
@@ -87,11 +101,17 @@ SELECT
     p.model_version,
     (p.model_version = 'baseline-seasonal-naive') AS is_fallback,
     p.predicted_at
-FROM mart.mart_predictions p
+FROM latest_predictions p
 LEFT JOIN mart.mart_traffic_hourly t
     ON t.camera_id = p.camera_id
    AND t.hour_start = p.hour_start
-WHERE p.camera_id = :camera_id
-  AND p.hour_start BETWEEN :from_ts AND :to_ts
 ORDER BY p.hour_start ASC;
 ```
+
+Untuk agregasi beberapa kamera seperti dashboard, pilih prediksi terbaru per
+`(camera_id, hour_start)` berdasarkan `predicted_at DESC, model_version DESC`,
+join ke aktual pada kedua key, lalu jumlahkan `actual_count` dan
+`predicted_count` per `hour_start`. Violation rate dashboard memakai
+`sum(violations) / sum(vehicles)` dari `mart_camera_daily` (NULL bila total
+kendaraan nol); filter jenis pelanggaran tidak mengubah metrik ini karena mart
+harian tidak menyimpan grain `kind`.

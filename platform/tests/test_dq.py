@@ -1,6 +1,9 @@
+import json
+
 import pandas as pd
 import pytest
 
+from traffic_platform import dq
 from traffic_platform.dq import (
     RULES,
     Context,
@@ -122,3 +125,28 @@ def test_rule_catalog_structure():
         for rule in rules:
             assert rule.severity in {"error", "warn"}
             assert rule.description
+
+
+def test_main_run_cross_dataset_runs_only_cross_check(monkeypatch, capsys):
+    dataset_calls = []
+    cross_calls = []
+
+    monkeypatch.setattr(dq.Settings, "from_env", classmethod(lambda cls: object()))
+    monkeypatch.setattr(
+        dq,
+        "run_dataset",
+        lambda settings, dataset, run_id, degraded, block: dataset_calls.append(dataset),
+    )
+    monkeypatch.setattr(
+        dq,
+        "run_cross_dataset",
+        lambda settings, run_id: cross_calls.append(run_id)
+        or {"dataset": "cross_dataset_facts", "status": "pass"},
+    )
+
+    assert dq.main_run(["--dataset", "cross_dataset_facts", "--json"]) == 0
+
+    result = json.loads(capsys.readouterr().out)
+    assert dataset_calls == []
+    assert len(cross_calls) == 1
+    assert result["results"] == [{"dataset": "cross_dataset_facts", "status": "pass"}]

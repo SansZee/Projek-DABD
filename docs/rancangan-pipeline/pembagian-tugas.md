@@ -88,7 +88,7 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 
 | Status | ID | Tugas | Ref | pd | Prasyarat | Bukti selesai |
 |---|---|---|---|---|---|---|
-| ☐ | C1 | MLflow (backend Postgres, artifact MinIO) | F-11 | 1,5 | A1 | run hello + artifact tersimpan |
+| ☑ | C1 | MLflow (backend Postgres, artifact MinIO) | F-11 | 1,5 | A1 | `mlflow-hello` tersimpan di Postgres dan artifact diverifikasi di MinIO; `platform/evidence/c1/runtime-20261213.txt` |
 | ☐ | C2 | Feature builder `features_camera_hourly` + label jam berikutnya (kode bisa ditulis sejak 28 Nov, data menunggu A6+B4) | §10 | 2,5 | A6, B4 | tabel fitur + definisi label |
 | ☐ | C3 | Eksperimen baseline (seasonal naive) vs kandidat (HistGradientBoosting) | F-11 | 3 | C2 | 2 run di test set sama, MAE/RMSE |
 | ☐ | C4 | Registry + versioning (git SHA, versi dataset Delta, stage) | F-11 | 1 | C3 | model Staging, metadata lengkap |
@@ -96,7 +96,7 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 | ☐ | C6 | Validasi input + fallback baseline + status rejected/fallback | F-12 | 1 | C5 | satu input invalid tercatat |
 | ☐ | C7 | Benchmark ML + ADR-04 | §18 | 1,5 | C5 | CSV metrik vs baseline |
 | ☐ | C8 | Spek panel ML untuk dashboard (diserahkan ke D) | §12, F-13 | 0,5 | C5 | daftar metrik/kolom |
-| ☐ | C9 | Bantu D: panel ML Streamlit dan uji alert | §12–13 | 1,5 | D4, D6 | panel tampil, alert teruji |
+| ☑ | C9 | Bantu D: panel ML Streamlit dan uji alert | §12–13 | 1,5 | D4, D6 | AppTest panel dengan fixture dan revalidasi alert D6; `platform/evidence/c9/runtime-20261213.txt` |
 
 ### D — IIM · Serving, ops & security
 
@@ -106,9 +106,9 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 | ☐ | D2 | FastAPI: 3 endpoint baca + `/health` + `/metrics` + OpenAPI | F-10 | 3 | D1 | contoh 200/400 + OpenAPI |
 | ☐ | D3 | JWT role admin/operator/viewer + `api_audit` + uji 401/403 | F-16 | 2 | D2 | viewer ditolak di aksi admin, audit tercatat |
 | ☐ | D4 | Streamlit: 4 metrik, filter tanggal+kamera, freshness, panel ML | §12, F-13 | 3,5 | D1, C8 | dashboard konsisten dengan SQL |
-| ☐ | D5 | Prometheus + Loki + Promtail + exporter + dashboard ops | §13, F-14 | 3 | A1 | metrik & log JSON dengan `run_id` |
-| ☐ | D6 | 3 alert + webhook receiver + uji trigger→kirim→clear | F-15 | 2 | D5 | timeline alert terekam |
-| ☐ | D7 | Caddy: routing, TLS self-signed, port map, access matrix, threat checklist | §14, F-16 | 1,5 | A9, D2 | hanya 443 terbuka, 401/403 lolos |
+| ☑ | D5 | Prometheus + Loki + Promtail + exporter + dashboard ops | §13, F-14 | 3 | A1 | metrik & log JSON dengan `run_id`; validasi runtime di `platform/evidence/f14/runtime-20261213.txt` |
+| ☑ | D6 | 3 alert + webhook receiver + uji trigger→kirim→clear | F-15 | 2 | D5 | firing→resolved `ServiceDown` terekam di `ops.alerts`/Loki; `platform/evidence/f15/runtime-20261213.txt` |
+| ☑ | D7 | Caddy: routing, TLS self-signed, port map, access matrix, threat checklist | §14, F-16 | 1,5 | A9, D2 | HTTPS routing/401/403 dan port map tervalidasi; `platform/evidence/f16/d7-runtime-20261213.txt` |
 
 ---
 

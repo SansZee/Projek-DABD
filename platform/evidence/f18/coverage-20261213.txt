@@ -1,0 +1,84 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\A iim\KULIAH\SEM 5\DABD\Tugas\Projek\Projek-DABD\platform
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 104 items
+
+tests\test_api.py .......................                                [ 22%]
+tests\test_backup.py ..                                                  [ 24%]
+tests\test_bronze.py .....                                               [ 28%]
+tests\test_dictionary.py .....                                           [ 33%]
+tests\test_dimensions.py ........                                        [ 41%]
+tests\test_dq.py .............                                           [ 53%]
+tests\test_features.py ....                                              [ 57%]
+tests\test_governance.py .....                                           [ 62%]
+tests\test_governance_cli.py .....                                       [ 67%]
+tests\test_local_mirror.py ...                                           [ 70%]
+tests\test_minio_policies.py ...                                         [ 73%]
+tests\test_ml_pipeline.py ......                                         [ 78%]
+tests\test_ml_tracking.py ...                                            [ 81%]
+tests\test_ops.py .....                                                  [ 86%]
+tests\test_pg_backup.py ...                                              [ 89%]
+tests\test_probe.py ...                                                  [ 92%]
+tests\test_publish_ops.py .....                                          [ 97%]
+tests\test_retention_flow.py ...                                         [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\A iim\KULIAH\SEM 5\DABD\Tugas\Projek\Projek-DABD\platform\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_features.py::test_build_features_frame_exact_lags_weather_calendar_and_target
+  D:\A iim\KULIAH\SEM 5\DABD\Tugas\Projek\Projek-DABD\platform\src\traffic_platform\features.py:227: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`). Please use a specific unit instead.
+    tolerance=pd.Timedelta(hours=6),
+
+tests/test_features.py: 18 warnings
+tests/test_ml_pipeline.py: 30 warnings
+  D:\A iim\KULIAH\SEM 5\DABD\Tugas\Projek\Projek-DABD\platform\src\traffic_platform\features.py:268: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`). Please use a specific unit instead.
+    [df["camera_id"], df["hour_start"] + pd.Timedelta(hours=offset_hours)]
+
+tests/test_ml_pipeline.py::test_validate_and_score_ok_fallback_and_rejected
+tests/test_ml_pipeline.py::test_validate_and_score_ok_fallback_and_rejected
+tests/test_ml_pipeline.py::test_validate_and_score_ok_fallback_and_rejected
+tests/test_ml_pipeline.py::test_run_batch_inference_with_inject_invalid_and_cli
+tests/test_ml_pipeline.py::test_run_batch_inference_with_inject_invalid_and_cli
+  D:\A iim\KULIAH\SEM 5\DABD\Tugas\Projek\Projek-DABD\platform\src\traffic_platform\ml_inference.py:158: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`). Please use a specific unit instead.
+    target_hour = raw_hour + pd.Timedelta(hours=1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.13-final-0 _______________
+
+Name                                   Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------
+src\traffic_platform\__init__.py           1      0   100%
+src\traffic_platform\api.py              261     32    88%   142-164, 176-189, 215-226, 232, 238, 387-388, 390-391, 447, 564
+src\traffic_platform\auth.py              40      4    90%   39, 53-54, 68
+src\traffic_platform\backup.py           103     27    74%   161-173, 177-191, 195
+src\traffic_platform\bronze.py           110     65    41%   27, 55-58, 70, 74-82, 91-143, 147-162, 181-208, 212
+src\traffic_platform\checks.py           104     78    25%   19-77, 81-103, 107-124, 139, 141, 143, 147, 152
+src\traffic_platform\config.py            41      0   100%
+src\traffic_platform\delta_smoke.py       50     50     0%   8-80
+src\traffic_platform\dev_token.py         39     18    54%   26, 44-64, 68
+src\traffic_platform\dictionary.py       105     33    69%   118-120, 132, 155-163, 214-215, 269-274, 279-290, 294
+src\traffic_platform\dimensions.py       233    124    47%   92-93, 109, 250-257, 261-287, 299-304, 310-314, 325-330, 336, 352-359, 383-407, 411-432, 436-480, 484
+src\traffic_platform\dq.py               297    198    33%   113, 132, 142, 157, 171, 296-301, 305-312, 321-327, 331-355, 365-449, 462-541, 553-557, 561-570, 574-610, 614-640, 644-660, 664-699, 703
+src\traffic_platform\features.py         255     61    76%   57-62, 74, 80, 100, 106, 110-113, 131, 150-164, 193-199, 203, 218, 308, 351, 363-364, 377-378, 384-399, 412, 428, 491-498, 510-511, 521
+src\traffic_platform\governance.py        91     16    82%   43, 57, 59, 61, 82, 85-86, 111-112, 132-138, 144
+src\traffic_platform\kafka_probe.py       75     31    59%   38-42, 52-86, 96
+src\traffic_platform\local_mirror.py     158    101    36%   44, 48-51, 55-65, 92-128, 132-136, 140-143, 173-255, 259-285, 289
+src\traffic_platform\ml_benchmark.py      62      4    94%   52, 130-131, 136
+src\traffic_platform\ml_inference.py     202     44    78%   46, 49-50, 59, 63, 74, 76, 81, 86, 99, 104, 119-132, 146, 160-161, 226, 231, 239-255, 275, 322, 328, 337, 388-396, 408-409, 419
+src\traffic_platform\ml_tracking.py       57      4    93%   17-19, 105, 113
+src\traffic_platform\ml_train.py         179     26    85%   68, 75, 128, 139, 151, 160, 169-174, 221, 223, 402-424, 428
+src\traffic_platform\ops.py               89     31    65%   73, 85-94, 181-185, 197, 199-200, 205-211, 224-234, 238
+src\traffic_platform\pg_backup.py         99     66    33%   45, 49-57, 61-74, 78-85, 89-101, 120-191, 195-224, 228
+src\traffic_platform\publish_ops.py      126     48    62%   60, 63-64, 71, 73, 84, 90, 95, 101, 112-116, 120, 174, 218-239, 250-292, 296
+src\traffic_platform\retention.py         47     28    40%   43-54, 67-94
+src\traffic_platform\sources.py           41     20    51%   33-34, 38-47, 58-68, 86-93
+src\traffic_platform\storage.py           10      1    90%   24
+--------------------------------------------------------------------
+TOTAL                                   2875   1110    61%
+====================== 104 passed, 55 warnings in 8.46s =======================

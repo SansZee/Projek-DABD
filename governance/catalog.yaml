@@ -133,6 +133,19 @@ datasets:
     schema: [run_id, flow, status, started_at, ended_at, rows_in, rows_out, error, git_commit, inputs, outputs, params]
     dq_rules: [run_id_unik]
 
+  - name: ops_api_audit
+    layer: ops
+    path: postgres://traffic/ops.api_audit
+    format: postgres
+    grain: satu request API per request_id
+    refresh: setiap request API
+    retention_days: 365
+    classification: internal
+    owner: iim
+    status: planned
+    schema: [audit_id, ts, actor, actor_role, method, path, status_code, request_id, detail]
+    dq_rules: [request_id_unik, actor_role_valid, status_code_http]
+
   - name: ops_lineage
     layer: ops
     path: s3://traffic/ops/lineage

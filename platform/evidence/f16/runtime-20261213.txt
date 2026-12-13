@@ -1,0 +1,45 @@
+F-16 runtime validation [LOCAL]
+Date: 2026-12-13
+Target: Docker Compose local Postgres database "traffic"; shared database untouched.
+
+Network and service state
+- Caddy HTTPS /health: HTTP 200.
+- Host port 443 published; host port 80 closed; API port not published.
+- Kafka 9092 bound to the current Tailscale/private interface.
+- Postgres, Prefect UI, and MinIO ports bound to loopback.
+- Prefect worker uses svc_prefect, not MinIO root credentials.
+
+API and RBAC through Caddy
+- Anonymous GET /api/v1/traffic: 401.
+- Viewer GET /api/v1/traffic and /api/v1/violations with valid offset-aware time
+  ranges: 200.
+- Viewer GET /api/v1/predictions and /api/v1/quality with valid filters: 200.
+- Viewer GET /api/v1/admin/audit: 403.
+- Admin GET /api/v1/admin/audit: 200.
+- Viewer POST /api/v1/ops/flows/ingest-batch/trigger: 403.
+- Operator POST /api/v1/ops/flows/publish-ops/trigger: 200.
+- Triggered Prefect run: 2ed7ffe2-8981-4db3-b8ef-2f35f39f0c57, COMPLETED.
+- ops.pipeline_runs and ops.dq_report remained at 3 and 19 rows.
+- Audit requests store no token, body, query string, or raw IP.
+
+Database audit controls
+- 005_api_audit.sql applied after a local pre-migration backup.
+- test_005_api_audit_acl.sql passed; svc_api cannot UPDATE/DELETE, svc_retention
+  cannot INSERT, and svc_etl/PUBLIC have no table access.
+- Retention cleanup ran as svc_retention; all five DELETE statements removed 0 rows.
+- Post-migration pg_dump/restore drill: 22,460 bytes,
+  SHA-256 91e9bb1388d324735d08e8e61cdd9954193b893bf3eaa4affc47c865c81f508d.
+  All 8 mart/ops tables matched row counts and checksums; the backup snapshot
+  contained 13 ops.api_audit rows. Temporary restore database and dump were
+  removed afterward.
+
+MinIO service-account policy checks
+- svc_prefect can list traffic and read checkpoints/ and dlq/.
+- svc_prefect cannot write/delete checkpoints/; allowed Bronze batch and
+  traffic-backup/traffic-restore read/write/delete checks passed.
+- svc_spark write/delete check for checkpoints/ passed.
+- svc_mlflow write/delete on mlflow/artifacts/ passed; write to traffic denied.
+
+Validation
+- platform/tests: 104 passed; 55 existing deprecation warnings.
+- No credentials or demo JWTs are included in this evidence.

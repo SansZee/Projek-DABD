@@ -1,0 +1,40 @@
+ML Live Run Evidence — C2–C7 (F-11, F-12, F-19 ML)
+Date: 2026-12-21 11:57 WIB (04:57 UTC)
+Git commit: 2a8abde
+Scope: LOCAL MLflow SQLite (platform/runs/mlflow.db) + local Delta (platform/runs/delta)
+Source: READ-ONLY live Kafka Kesan (100.102.224.96:9092) + live ATCS/BMKG/Calendar APIs
+Note: MinIO key `bagus5142` returned InvalidAccessKeyId and MLflow/Postgres ports 5000/5432
+      were loopback-only on Kesan at run time. Re-run to Kesan's MLflow/MinIO/Postgres
+      once valid service credentials/tunnel are available.
+
+1. Input data (real, no synthetic data)
+   - Kafka traffic.vehicle_seen.v1 (p2 64797..84561): 19,764 decoded, 0 decode errors
+   - Kafka traffic.violation.v1 (p2 1395..1641): 246 decoded, 0 decode errors
+   - Batch dims: dim_camera=155, dim_weather=60, dim_calendar=55
+   - Coverage: 3 cameras (JGJ-157, JGJ-167, JGJ-172) x 3 hours (09:00, 10:00, 11:00 WIB)
+
+2. C2 — Features (gold/ml_features_camera_hourly, delta_version=1)
+   - rows=9, labeled=6 (exact t+1h target lookup)
+   - JGJ-157: 1294 (02:00Z) -> 1901 (03:00Z) -> 1372 (04:00Z) | viol: 41, 17, 26
+   - JGJ-167:  933 (02:00Z) -> 1257 (03:00Z) ->  827 (04:00Z) | viol: 31, 11, 22
+   - JGJ-172: 1733 (02:00Z) -> 2415 (03:00Z) -> 1598 (04:00Z) | viol: 41, 17, 40
+
+3. C3/C4 (F-11) — MLflow experiment: traffic-forecast-live-kafka
+   - Split: time-based 80/20 without shuffle -> train_rows=3, test_rows=3
+   - Run 1 (baseline-seasonal-naive): run_id=b51bfd9ba8384c128220f65641ca5d78
+       MAE=323.1667, RMSE=341.1990, MAPE=26.2098%
+   - Run 2 (HistGradientBoostingRegressor, seed=42): run_id=ff2a4eb59b2941728c00a2b1bb8a847e
+       MAE=592.0000, RMSE=674.6784, MAPE=58.7584%
+   - beats_baseline=false -> model `traffic-forecast` v1 registered as stage `Staging`
+     (correctly NOT promoted to Production because baseline won on 3-hour history).
+
+4. C5/C6 (F-12) — Batch inference (gold/prediction)
+   - 9 real rows -> status=fallback (model_version=baseline-seasonal-naive,
+     reason="history_days=0.08 < 14.0")
+   - 1 injected invalid row (vehicle_count=-5, weather_humidity_pct=150.0) ->
+     status=rejected (predicted_count=NaN,
+     reason="vehicle_count_invalid; weather_humidity_out_of_range")
+
+5. C7 (F-19 ML) — Benchmark CSV: docs/bench/ml_benchmark.csv (1 warm-up + 3 repeats)
+   - baseline_seasonal_naive: fit=0.0 ms, infer p50=1.6860 ms, p95=1.7720 ms
+   - candidate_hist_gbdt:     fit=123.9455 ms, infer p50=14.2543 ms, p95=14.4941 ms

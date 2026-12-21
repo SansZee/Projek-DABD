@@ -82,7 +82,8 @@ services:
     container_name: traffic-postgres
     restart: unless-stopped
     ports:
-      - "127.0.0.1:5432:5432"
+      # Bind host dapat diatur lewat POSTGRES_HOST_IP (127.0.0.1 lokal, atau IP Tailscale).
+      - "${POSTGRES_HOST_IP:-127.0.0.1}:5432:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-traffic}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-traffic}

@@ -1,0 +1,67 @@
+Live End-to-End Runtime Evidence — 2026-12-21
+Topologi aktif:
+- Kafka broker & live edge stream: laptop Kesan (100.102.224.96:9092, Tailscale)
+  * Catatan port Kesan: 9092/9000/443 OPEN; 5432/8000/9100/9182/9308/8080 closed.
+  * Caddy Kesan di 443 mengembalikan HTTP 502 untuk /health & /api/v1/traffic.
+- Postgres, MinIO, Spark jobs, API, Dashboard, Observability: laptop IIM (100.88.120.107, Tailscale)
+
+1. Kafka -> Bronze -> Silver -> Gold -> Mart (lokal IIM, dari Kafka live Kesan)
+   - Bronze (`bronze_stream.py --once --checkpoint s3a://traffic/checkpoints/bronze_kesan`):
+     * `traffic.vehicle_seen.v1` p2 sampai offset 91019 (maxOffsetsBehindLatest=0)
+     * `traffic.violation.v1` p2 sampai offset 1743 (maxOffsetsBehindLatest=0)
+   - Silver (`silver_stream.py --once`):
+     * `traffic.vehicle_seen.v1`: 26,222 baris diproses
+     * `traffic.violation.v1`: 348 baris diproses
+   - Gold (`build_gold.py`, merge dengan `silver/dim_*`):
+     * `fact_vehicle_pass`: 17,630
+     * `fact_violation`: 349
+     * `agg_traffic_15m`: 43
+     * `agg_violation_hourly`: 25
+     * `features_camera_hourly`: 13
+   - Publish (`publish_marts.py`, role `svc_etl`):
+     * `mart_traffic_hourly`: 13 baris (2026-12-13..2026-12-21)
+     * `mart_violation_hourly`: 25 baris (2026-12-13..2026-12-21)
+     * `mart_camera_daily`: 4 baris (3 kamera hari ini 2026-12-21 + 1 baris 2026-12-13)
+       - JGJ-172: 7,554 kendaraan | 144 pelanggaran (1.91%)
+       - JGJ-157: 6,091 kendaraan | 114 pelanggaran (1.87%)
+       - JGJ-167: 3,977 kendaraan | 90 pelanggaran (2.26%)
+     * `mart_freshness`: 5 baris (updated 2026-12-21 13:04 WIB)
+
+2. Akses Postgres Tailscale & Prediksi ML Bagus (F-12 / C5)
+   - `docker-compose.yml`: bind `${POSTGRES_HOST_IP:-127.0.0.1}:5432:5432`
+   - `.env` (gitignored): `POSTGRES_HOST_IP=100.88.120.107`
+   - Role least-privilege `svc_ml_publish` (LOGIN, tanpa superuser/createdb/createrole/inherit):
+     * ALLOW: SELECT, INSERT, UPDATE pada `mart.mart_predictions` (uji INSERT di-rollback)
+     * DENY: SELECT pada `mart.mart_traffic_hourly`, DELETE pada `mart.mart_predictions`
+   - Bagus (aguss, 100.112.209.9) berhasil publish 15 baris nyata ke `mart.mart_predictions`:
+     * 3 kamera (JGJ-157, JGJ-167, JGJ-172) x 5 jam target (10:00-14:00 WIB, 2026-12-21)
+     * Model: `baseline-seasonal-naive` (`is_fallback=true`, updated 2026-12-21 13:04 WIB)
+     * Target terbaru 14:00 WIB: JGJ-157=1,055.33 | JGJ-167=662.67 | JGJ-172=1,256.67
+
+3. Data Quality & publish-ops (F-08 / F-09, lokal IIM)
+   - `python -m traffic_platform.dq` (`run dq-20261221T062338634693`):
+     * dim_camera: 152 rows | err=0.0000 | all=0.1316 | status=pass (warn: adm4_coverage 20/152)
+     * dim_weather: 54 rows | err=0.0000 | all=0.0000 | status=pass
+     * dim_calendar: 55 rows | err=0.0000 | all=0.0000 | status=pass
+     * violation: 349 rows | err=0.0000 | all=0.0029 | status=pass (warn: event_time_window 1/349 dari 13 Des)
+     * vehicle_seen: 26,232 rows | err=0.0000 | all=0.0000 | status=pass
+     * cross_dataset_facts: 13 rows | err=0.0000 | all=0.0000 | status=pass
+   - `python -m traffic_platform.publish_ops`:
+     * `ops.pipeline_runs`: 4 baris (upsert)
+     * `ops.dq_report`: 101 baris total (40 baris pada 2026-12-21: 6/6 dataset pass, 34 rule)
+
+4. API Serving & Dashboard UI (F-10 / F-13)
+   - `/health` -> HTTP 200 (`{"status":"ok","database":"ok"}`)
+   - `/api/v1/traffic` (15-21 Des) -> HTTP 200 (12 baris)
+   - `/api/v1/violations` (15-21 Des) -> HTTP 200 (24 baris)
+   - `/api/v1/camera-daily` (15-21 Des) -> HTTP 200 (3 baris)
+   - `/api/v1/predictions` (latest / 15-21 Des) -> HTTP 200 (3 / 15 baris)
+   - `/api/v1/quality?date=2026-12-21` -> HTTP 200 (40 dq rows, 6/6 pass, 5 freshness rows)
+   - `platform/dashboard/app.py`: Dark Command Center UI + tabel rekap kamera, distribusi jenis pelanggaran, rincian DQ per dataset, temuan rule, expander 34 aturan DQ; commit `5dd0078` di `dev` dan `main`.
+   - `dashboard/ui_check.py` (AppTest di `traffic-dashboard:local`): 2/2 OK tanpa warning.
+   - Browser manual user telah membuka `https://localhost/` dan melihat seluruh panel live (termasuk 15 baris prediksi ML & tabel DQ 6/6 pass).
+
+5. Testing & Observability (F-14 / F-18)
+   - `pytest --cov=traffic_platform`: 134 passed, 55 warnings, coverage 64% (3336 stmts, 1196 miss).
+   - Stack observability lokal (Grafana `127.0.0.1:3000`, Prometheus `127.0.0.1:9090`, Loki, Promtail, Alertmanager, exporters) berhasil dinyalakan dengan `--no-build`.
+   - Monitoring hardware/Kafka Kesan belum ditambahkan karena port exporter di 100.102.224.96 masih tertutup.

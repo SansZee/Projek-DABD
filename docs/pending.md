@@ -1,6 +1,6 @@
 # Pending — menunggu Kesan / IIM
 
-Diperbarui: 13 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
+Diperbarui: 21 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
 
 ## B6 yang belum lengkap
 
@@ -153,8 +153,8 @@ Tindakan kanonik: jalankan `dq-run` di platform setelah Silver/Gold Kesan tersed
 - [x] **ADR-02** (storage/format/partisi/retensi) — `docs/adr/ADR-02-storage.md`.
 - [x] **ADR-05** (recovery/backup) — `docs/adr/ADR-05-recovery.md`.
 - [x] **Runbook** — `docs/runbook.md`.
-- [x] **F-18 coverage** — 63%, 115 tes setelah D4; `docs/testing.md` dan
-      `platform/evidence/f18/coverage-20261213-d4.txt`.
+- [x] **F-18 coverage** — **64%**, **134 tes** (21 Des 2026); `docs/testing.md` dan
+      `platform/evidence/f18/coverage-20261221.txt`.
 - [ ] Video demo + skrip demo 10 menit.
-- [ ] Benchmark F-19 (Kesan).
-- [x] Bukti runtime/access matrix F-16 (IIM), hanya pada Compose lokal.
+- [x] Benchmark F-19 — stream (`docs/bench/stream.csv`, Kesan) dan ML (`docs/bench/ml_benchmark.csv`, Bagus).
+- [x] Bukti runtime/access matrix F-16 (IIM), ditambah role `svc_ml_publish` dan live E2E 21 Des (`platform/evidence/live-e2e-20261221.txt`).

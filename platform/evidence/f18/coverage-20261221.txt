@@ -1,0 +1,40 @@
+pytest --cov=traffic_platform --cov-report=term-missing -q
+Date: 2026-12-21 (WIB)
+Python: 3.12.13 (win32)
+
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+src\traffic_platform\__init__.py                 1      0   100%
+src\traffic_platform\alert_receiver.py          83      9    89%   76-77, 79, 82, 105-115, 138, 158
+src\traffic_platform\api.py                    295     39    87%   152-174, 186-199, 219-230, 239, 254-265, 271, 277, 438-439, 441-442, 530, 647
+src\traffic_platform\auth.py                    40      4    90%   39, 53-54, 68
+src\traffic_platform\backup.py                 103     27    74%   161-173, 177-191, 195
+src\traffic_platform\bronze.py                 110     65    41%   27, 55-58, 70, 74-82, 91-143, 147-162, 181-208, 212
+src\traffic_platform\checks.py                 104     78    25%   19-77, 81-103, 107-124, 139, 141, 143, 147, 152
+src\traffic_platform\config.py                  41      0   100%
+src\traffic_platform\dashboard_data.py         152     17    89%   82-85, 87-88, 92-93, 141, 145, 149, 151, 177, 181, 183, 263, 265, 336
+src\traffic_platform\delta_smoke.py             50     50     0%   8-80
+src\traffic_platform\dev_token.py               39     18    54%   26, 44-64, 68
+src\traffic_platform\dictionary.py             105     33    69%   118-120, 132, 155-163, 214-215, 269-274, 279-290, 294
+src\traffic_platform\dimensions.py             233    124    47%   92-93, 109, 250-257, 261-287, 299-304, 310-314, 325-330, 336, 352-359, 383-407, 411-432, 436-480, 484
+src\traffic_platform\dq.py                     298    183    39%   113, 132, 142, 157, 171, 296-301, 305-312, 321-327, 331-355, 365-449, 462-541, 553-557, 561-570, 600-611, 615-641, 645-661, 665-700, 704
+src\traffic_platform\features.py               255     61    76%   57-62, 74, 80, 100, 106, 110-113, 131, 150-164, 193-199, 203, 218, 308, 351, 363-364, 377-378, 384-399, 412, 428, 491-498, 510-511, 521
+src\traffic_platform\governance.py              91     16    82%   43, 57, 59, 61, 82, 85-86, 111-112, 132-138, 144
+src\traffic_platform\kafka_probe.py             75     31    59%   38-42, 52-86, 96
+src\traffic_platform\local_mirror.py           158    101    36%   44, 48-51, 55-65, 92-128, 132-136, 140-143, 173-255, 259-285, 289
+src\traffic_platform\ml_benchmark.py            62      4    94%   52, 130-131, 136
+src\traffic_platform\ml_inference.py           202     44    78%   46, 49-50, 59, 63, 74, 76, 81, 86, 99, 104, 119-132, 146, 160-161, 226, 231, 239-255, 275, 322, 328, 337, 388-396, 408-409, 419
+src\traffic_platform\ml_tracking.py             57      4    93%   17-19, 105, 113
+src\traffic_platform\ml_train.py               179     26    85%   68, 75, 128, 139, 151, 160, 169-174, 221, 223, 402-424, 428
+src\traffic_platform\ops.py                     94     31    67%   77, 89-98, 199-203, 215, 217-218, 223-229, 242-252, 256
+src\traffic_platform\pg_backup.py               99     66    33%   45, 49-57, 61-74, 78-85, 89-101, 120-191, 195-224, 228
+src\traffic_platform\pipeline_metrics.py        46     19    59%   53-76, 80-83, 87-98, 102
+src\traffic_platform\publish_ops.py            126     48    62%   60, 63-64, 71, 73, 84, 90, 95, 101, 112-116, 120, 174, 218-239, 250-292, 296
+src\traffic_platform\retention.py               47     28    40%   43-54, 67-94
+src\traffic_platform\sources.py                 41     20    51%   33-34, 38-47, 58-68, 86-93
+src\traffic_platform\storage.py                 10      1    90%   24
+src\traffic_platform\stream_lag_metrics.py     104     42    60%   57, 61, 94, 99, 109, 120-150, 154-171, 175
+src\traffic_platform\structured_logging.py      36      7    81%   22, 52-62
+--------------------------------------------------------------------------
+TOTAL                                         3336   1196    64%
+134 passed, 55 warnings in 18.85s

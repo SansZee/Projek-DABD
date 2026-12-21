@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import html
+import json
 import os
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 import altair as alt
@@ -25,6 +28,25 @@ from traffic_platform.dashboard_data import (
 )
 
 _JAKARTA = ZoneInfo("Asia/Jakarta")
+_BMKG_URL = "https://api.bmkg.go.id/publik/prakiraan-cuaca"
+_USER_AGENT = "traffic-mesh-platform/0.1 (DABD)"
+_ACTIVE_CAMERAS: dict[str, dict[str, str]] = {
+    "JGJ-157": {
+        "title": "Simpang Jogokariyan V. Selatan",
+        "kecamatan": "Mergangsan",
+        "adm4": "34.71.12.1003",
+    },
+    "JGJ-167": {
+        "title": "Simpang Gambiran 2 - Jl. Veteran",
+        "kecamatan": "Umbulharjo",
+        "adm4": "34.71.13.1005",
+    },
+    "JGJ-172": {
+        "title": "Simpang Pasar Gading 1 (Timur)",
+        "kecamatan": "Mantrijeron",
+        "adm4": "34.71.08.1003",
+    },
+}
 
 _CUSTOM_CSS = """
 <style>
@@ -162,6 +184,77 @@ _CUSTOM_CSS = """
         color: #cbd5e1;
         border: 1px solid rgba(148, 163, 184, 0.34);
     }
+    .weather-card {
+        background:
+            radial-gradient(circle at 92% 16%, rgba(56, 189, 248, 0.16), transparent 46%),
+            linear-gradient(180deg, rgba(24, 34, 54, 0.86) 0%, rgba(13, 20, 35, 0.94) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.24);
+        border-top: 3px solid #38bdf8;
+        border-radius: 14px;
+        padding: 1rem 1.15rem;
+        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.22);
+        height: 100%;
+    }
+    .weather-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.5rem;
+        margin-bottom: 0.55rem;
+    }
+    .weather-cam {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin: 0;
+    }
+    .weather-loc {
+        font-size: 0.76rem;
+        color: #94a3b8;
+        margin: 0.12rem 0 0 0;
+    }
+    .weather-main {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0.45rem 0 0.7rem 0;
+    }
+    .weather-icon {
+        font-size: 2.05rem;
+        line-height: 1;
+    }
+    .weather-temp {
+        font-size: 1.72rem;
+        font-weight: 700;
+        color: #f8fafc;
+        line-height: 1.05;
+    }
+    .weather-desc {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #7dd3fc;
+        margin-top: 0.15rem;
+    }
+    .weather-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.45rem;
+    }
+    .weather-chip {
+        font-size: 0.74rem;
+        color: #e2e8f0;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        border-radius: 999px;
+        padding: 0.2rem 0.58rem;
+        white-space: nowrap;
+    }
+    .weather-foot {
+        font-size: 0.72rem;
+        color: #94a3b8;
+        margin-top: 0.65rem;
+    }
 </style>
 """
 
@@ -213,6 +306,132 @@ def _severity_display(severity: object) -> str:
     if raw == "warn":
         return "⚠️ warn"
     return raw or "—"
+
+
+def _weather_icon(desc: str) -> str:
+    text = desc.lower()
+    if "petir" in text or "thunder" in text:
+        return "⛈️"
+    if "hujan lebat" in text or "heavy rain" in text:
+        return "🌧️"
+    if "hujan" in text or "rain" in text or "gerimis" in text:
+        return "🌦️"
+    if "kabut" in text or "fog" in text or "asap" in text:
+        return "🌫️"
+    if "berawan" in text or "cloudy" in text:
+        return "⛅"
+    if "cerah" in text or "clear" in text:
+        return "☀️"
+    return "🌤️"
+
+
+def _parse_bmkg_slot_time(slot: dict[str, object]) -> datetime | None:
+    raw = slot.get("local_datetime")
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        return datetime.strptime(raw.strip(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=_JAKARTA)
+    except ValueError:
+        return None
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def fetch_live_weather(adm4: str) -> dict[str, object] | None:
+    """Fetch nearest BMKG forecast slot for an active adm4 code (cached 15 min)."""
+    request = Request(
+        f"{_BMKG_URL}?adm4={adm4}",
+        headers={"Accept": "application/json", "User-Agent": _USER_AGENT},
+    )
+    try:
+        with urlopen(request, timeout=6) as response:
+            payload = json.loads(response.read())
+    except (URLError, TimeoutError, json.JSONDecodeError, ValueError, OSError):
+        return None
+
+    data_items = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data_items, list) or not data_items:
+        return None
+    day_groups = data_items[0].get("cuaca") if isinstance(data_items[0], dict) else None
+    if not isinstance(day_groups, list):
+        return None
+
+    slots: list[tuple[datetime, dict[str, object]]] = []
+    for day in day_groups:
+        if not isinstance(day, list):
+            continue
+        for slot in day:
+            if not isinstance(slot, dict):
+                continue
+            slot_dt = _parse_bmkg_slot_time(slot)
+            if slot_dt is not None:
+                slots.append((slot_dt, slot))
+    if not slots:
+        return None
+
+    now_wib = datetime.now(_JAKARTA)
+    best_dt, best_slot = min(slots, key=lambda item: abs((item[0] - now_wib).total_seconds()))
+    lokasi = payload.get("lokasi") if isinstance(payload.get("lokasi"), dict) else {}
+    tp_raw = best_slot.get("tp")
+    return {
+        "adm4": adm4,
+        "desa": str(lokasi.get("desa") or ""),
+        "kecamatan": str(lokasi.get("kecamatan") or ""),
+        "local_time": best_dt.strftime("%d %b %Y, %H:%M WIB"),
+        "temp_c": best_slot.get("t"),
+        "humidity_pct": best_slot.get("hu"),
+        "wind_speed": best_slot.get("ws"),
+        "wind_dir": str(best_slot.get("wd") or ""),
+        "cloud_pct": best_slot.get("tcc"),
+        "precip_mm": float(tp_raw) if isinstance(tp_raw, (int, float)) else None,
+        "weather_desc": str(best_slot.get("weather_desc") or "Tidak diketahui"),
+    }
+
+
+def _render_weather_card(cam_id: str, meta: dict[str, str], weather: dict[str, object]) -> None:
+    desc = str(weather.get("weather_desc") or "Tidak diketahui")
+    icon = _weather_icon(desc)
+    temp = weather.get("temp_c")
+    temp_str = "—" if temp is None else f"{temp}°C"
+    humidity = weather.get("humidity_pct")
+    wind_speed = weather.get("wind_speed")
+    wind_dir = str(weather.get("wind_dir") or "").strip()
+    cloud = weather.get("cloud_pct")
+    precip = weather.get("precip_mm")
+
+    chips: list[str] = []
+    if humidity is not None:
+        chips.append(f'<span class="weather-chip">💧 Kelembapan {html.escape(str(humidity))}%</span>')
+    if wind_speed is not None:
+        dir_suffix = f" ({html.escape(wind_dir)})" if wind_dir else ""
+        chips.append(f'<span class="weather-chip">💨 Angin {html.escape(str(wind_speed))} km/j{dir_suffix}</span>')
+    if precip is not None:
+        chips.append(f'<span class="weather-chip">🌧️ Hujan {precip:.1f} mm</span>')
+    if cloud is not None:
+        chips.append(f'<span class="weather-chip">☁️ Awan {html.escape(str(cloud))}%</span>')
+
+    st.markdown(
+        f"""
+        <div class="weather-card">
+            <div class="weather-head">
+                <div>
+                    <p class="weather-cam">{html.escape(cam_id)} · {html.escape(meta['kecamatan'])}</p>
+                    <p class="weather-loc">{html.escape(meta['title'])}</p>
+                </div>
+                <span class="badge badge-muted">{html.escape(meta['adm4'])}</span>
+            </div>
+            <div class="weather-main">
+                <div class="weather-icon">{icon}</div>
+                <div>
+                    <div class="weather-temp">{html.escape(temp_str)}</div>
+                    <div class="weather-desc">{html.escape(desc)}</div>
+                </div>
+            </div>
+            <div class="weather-chips">{"".join(chips)}</div>
+            <div class="weather-foot">Prakiraan BMKG: {html.escape(str(weather.get('local_time') or '—'))}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def _style_chart(chart: alt.Chart) -> alt.Chart:
@@ -662,6 +881,39 @@ if comparison:
     st.altair_chart(_build_comparison_chart(comparison_frame), width="stretch")
 else:
     st.info("Belum ada data prediksi atau aktual pada filter ini.")
+
+weather_targets = (
+    [(camera_id, _ACTIVE_CAMERAS[camera_id])]
+    if camera_id in _ACTIVE_CAMERAS
+    else list(_ACTIVE_CAMERAS.items())
+)
+weather_results: list[tuple[str, dict[str, str], dict[str, object]]] = []
+for w_cam_id, w_meta in weather_targets:
+    w_data = fetch_live_weather(w_meta["adm4"])
+    if w_data is not None:
+        weather_results.append((w_cam_id, w_meta, w_data))
+
+weather_badge = (
+    '<span class="badge badge-ok">Live BMKG · Cache 15 mnt</span>'
+    if weather_results
+    else '<span class="badge badge-muted">BMKG Tidak Tersedia</span>'
+)
+st.markdown(
+    f'<div class="section-header"><h3 class="section-title">🌤️ Kondisi Cuaca Terkini (Fitur Prediksi ML)</h3>{weather_badge}</div>',
+    unsafe_allow_html=True,
+)
+if weather_results:
+    weather_cols = st.columns(len(weather_results))
+    for col, (w_cam_id, w_meta, w_data) in zip(weather_cols, weather_results):
+        with col:
+            _render_weather_card(w_cam_id, w_meta, w_data)
+    st.caption(
+        "Sumber: API publik BMKG per kode wilayah `adm4` kamera aktif. "
+        "Suhu, kelembapan, curah hujan, dan kecepatan angin digunakan sebagai "
+        "fitur cuaca pada `features_camera_hourly` untuk prediksi kondisi lalu lintas."
+    )
+else:
+    st.info("Data cuaca terkini dari BMKG belum dapat dimuat saat ini.")
 
 quality = quality_metrics(data.quality)
 dq_summaries, dq_rules, dq_findings = _split_dq_rows(data.quality)

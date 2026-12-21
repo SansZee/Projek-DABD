@@ -65,3 +65,23 @@ Topologi aktif:
    - `pytest --cov=traffic_platform`: 134 passed, 55 warnings, coverage 64% (3336 stmts, 1196 miss).
    - Stack observability lokal (Grafana `127.0.0.1:3000`, Prometheus `127.0.0.1:9090`, Loki, Promtail, Alertmanager, exporters) berhasil dinyalakan dengan `--no-build`.
    - Monitoring hardware/Kafka Kesan belum ditambahkan karena port exporter di 100.102.224.96 masih tertutup.
+
+6. Pembaruan Refresh Live, Cuaca BMKG, & Script Operasional (14:06 WIB)
+   - Script operasional ditambahkan (lolos syntax check PowerShell 5.1):
+     * `scripts/refresh_live.ps1` (Bronze -> Silver -> Gold -> Publish Mart; opsi `-IncludeDQ`)
+     * `scripts/refresh_dq.ps1` (DQ -> `publish_ops` -> ringkasan `ops.dq_report`)
+   - Dashboard (`platform/dashboard/app.py`): ditambahkan 3 kartu **Kondisi Cuaca Terkini (Live BMKG)** per `adm4` kamera aktif (`JGJ-157`: `34.71.12.1003`, `JGJ-167`: `34.71.13.1005`, `JGJ-172`: `34.71.08.1003`), cache 15 menit; `ui_check.py`: 2/2 OK tanpa warning (2.898s).
+   - Hasil eksekusi `.\scripts\refresh_live.ps1 -IncludeDQ` (exit code 0, durasi 3m59s):
+     * `mart_traffic_hourly`: 19 baris (terbaru `2026-12-21 14:00:00 WIB`)
+     * `mart_violation_hourly`: 33 baris (terbaru `2026-12-21 14:00:00 WIB`)
+     * `mart_camera_daily`: 4 baris (`2026-12-21`)
+     * `mart_predictions`: 15 baris (terbaru `2026-12-21 14:00:00 WIB`)
+   - DQ terbaru (`run dq-20261221T070649230345`):
+     * `dim_camera`: 152 rows | err=0.0000 | all=0.1316 | pass (warn: `adm4_coverage` 20/152)
+     * `dim_weather`: 54 rows | err=0.0000 | all=0.0000 | pass
+     * `dim_calendar`: 55 rows | err=0.0000 | all=0.0000 | pass
+     * `violation`: 567 rows | err=0.0000 | all=0.0018 | pass (warn: `event_time_window` 1/567 dari 13 Des)
+     * `vehicle_seen`: 39,371 rows | err=0.0000 | all=0.0000 | pass
+     * `cross_dataset_facts`: 19 rows | err=0.0000 | all=0.0000 | pass
+     * `ops.dq_report`: 141 baris total (`80` baris pada 2026-12-21); `/api/v1/quality?date=2026-12-21` otomatis mengembalikan run terbaru (`40` baris, `6/6` dataset pass).
+   - Dokumen ringkasan: `laporan/RINGKASAN-PROJEK.md`.

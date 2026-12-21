@@ -62,18 +62,32 @@ deployments:
   - name: build-features
     description: "C2: bangun gold/ml_features_camera_hourly + label jam berikutnya."
     entrypoint: flows/build_features.py:build_features_flow
+    schedules:
+      - cron: "2 * * * *"
+        timezone: Asia/Jakarta
+        active: true
     work_pool:
       name: default
       job_variables: {}
   - name: train-model
     description: "C3/C4: training baseline vs HistGradientBoostingRegressor + MLflow Registry."
     entrypoint: flows/train_model.py:train_model_flow
+    schedules:
+      - cron: "0 4 * * 0"
+        timezone: Asia/Jakarta
+        active: true
     work_pool:
       name: default
       job_variables: {}
   - name: batch-inference
     description: "C5/C6: batch inference + validasi input + fallback baseline -> gold/prediction."
     entrypoint: flows/batch_inference.py:batch_inference_flow
+    parameters:
+      publish_postgres: true
+    schedules:
+      - cron: "5 * * * *"
+        timezone: Asia/Jakarta
+        active: true
     work_pool:
       name: default
       job_variables: {}

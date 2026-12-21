@@ -1,0 +1,51 @@
+ML Live Run Evidence #2 — C2–C7 (F-11, F-12, F-19 ML)
+Date: 2026-12-21 13:07 WIB (06:07 UTC)
+Git commit: 4b2c131
+Scope: LOCAL MLflow SQLite (platform/runs/mlflow.db) + local Delta (platform/runs/delta)
+Source: READ-ONLY live Kafka Kesan (100.102.224.96:9092) + live ATCS/BMKG/Calendar APIs
+Note: MinIO key `bagus5142` still returned InvalidAccessKeyId and ports 5000/5432
+      remained closed on 100.102.224.96 at run time.
+
+1. Input data (real, no synthetic data)
+   - Kafka traffic.vehicle_seen.v1 (p2 64797..92275): 27,478 decoded, 0 decode errors
+   - Kafka traffic.violation.v1 (p2 1395..1792): 397 decoded, 0 decode errors
+   - Batch dims: dim_camera=153, dim_weather=60, dim_calendar=55
+   - Coverage: 3 cameras (JGJ-157, JGJ-167, JGJ-172) x 5 hours (09:00..13:00 WIB)
+     NOTE: 13:00 WIB (06:00 UTC) is a PARTIAL hour (~7 minutes elapsed: 179/109/203 vehicles),
+     which explains the inflated MAE/MAPE on the test split below.
+
+2. C2 — Features (gold/ml_features_camera_hourly, delta_version=2)
+   - rows=15, labeled=12
+   - JGJ-157: 1294, 1901, 1577, 1410, 179* | viol: 41, 17, 29, 30, 8*
+   - JGJ-167:  933, 1257,  940,  939, 109* | viol: 31, 11, 23, 31, 6*
+   - JGJ-172: 1733, 2415, 1823, 1744, 203* | viol: 41, 17, 42, 62, 8*
+   (* = partial hour 13:00 WIB)
+
+3. C3/C4 (F-11) — MLflow experiment: traffic-forecast-live-kafka
+   - Split: time-based 80/20 without shuffle -> train_rows=9, test_rows=3
+   - Run 1 (baseline-seasonal-naive): run_id=ed1a1c81a6fb49ffbc38a5e6cbc5da9c
+       MAE=1392.5556, RMSE=1436.1834, MAPE=850.5098%
+   - Run 2 (HistGradientBoostingRegressor, seed=42): run_id=74ff256b38594fd4ad5abed0f5438144
+       MAE=1236.4204, RMSE=1276.2142, MAPE=755.5055%
+       CV (TimeSeriesSplit, 2 folds): cv_mae_mean=374.9263, cv_rmse_mean=474.2465
+   - beats_baseline=true -> model `traffic-forecast` v2 registered as stage `Production`
+     (note: inference still uses `fallback` because history_days=0.17 < 14.0).
+
+4. C5/C6 (F-12) — Batch inference (gold/prediction)
+   - 15 real rows -> status=fallback (model_version=baseline-seasonal-naive,
+     reason="history_days=0.17 < 14.0")
+   - 1 injected invalid row (vehicle_count=-5, weather_humidity_pct=150.0) ->
+     status=rejected (predicted_count=NaN,
+     reason="vehicle_count_invalid; weather_humidity_out_of_range")
+
+5. C7 (F-19 ML) — Benchmark (platform/runs/ml_benchmark.csv, 1 warm-up + 3 repeats)
+   - baseline_seasonal_naive: fit=0.0 ms, infer p50=0.8996 ms, p95=11.2141 ms
+   - candidate_hist_gbdt:     fit=2777.0778 ms, infer p50=703.1109 ms, p95=1515.3756 ms
+
+6. Live Postgres Publish (IIM host 100.88.120.107:5432/traffic, role svc_ml_publish)
+   - Source: gold/prediction (16 rows: 15 fallback, 1 rejected excluded)
+   - Pass 1: 15 rows upserted; Pass 2 (idempotency): 15 rows upserted
+   - VERIFY SELECT count(*) FROM mart.mart_predictions = 15
+     * JGJ-157 | baseline-seasonal-naive | 5 rows | 2026-12-21 10:00..14:00 WIB
+     * JGJ-167 | baseline-seasonal-naive | 5 rows | 2026-12-21 10:00..14:00 WIB
+     * JGJ-172 | baseline-seasonal-naive | 5 rows | 2026-12-21 10:00..14:00 WIB

@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 import altair as alt
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 _APP_ROOT = Path(__file__).resolve().parents[1]
 if str(_APP_ROOT) not in sys.path and (_APP_ROOT / "traffic_platform").is_dir():
@@ -30,41 +31,95 @@ from traffic_platform.dashboard_data import (
 _JAKARTA = ZoneInfo("Asia/Jakarta")
 _BMKG_URL = "https://api.bmkg.go.id/publik/prakiraan-cuaca"
 _USER_AGENT = "traffic-mesh-platform/0.1 (DABD)"
-_ACTIVE_CAMERAS: dict[str, dict[str, str]] = {
+_ACTIVE_CAMERAS: dict[str, dict[str, object]] = {
     "JGJ-157": {
         "title": "Simpang Jogokariyan V. Selatan",
         "kecamatan": "Mergangsan",
         "adm4": "34.71.12.1003",
+        "lat": -7.824677,
+        "lon": 110.367727,
     },
     "JGJ-167": {
         "title": "Simpang Gambiran 2 - Jl. Veteran",
         "kecamatan": "Umbulharjo",
         "adm4": "34.71.13.1005",
+        "lat": -7.814407,
+        "lon": 110.391644,
     },
     "JGJ-172": {
         "title": "Simpang Pasar Gading 1 (Timur)",
         "kecamatan": "Mantrijeron",
         "adm4": "34.71.08.1003",
+        "lat": -7.813959,
+        "lon": 110.362880,
     },
 }
 
 _CUSTOM_CSS = """
 <style>
-    .block-container {
-        padding-top: 1.25rem;
-        padding-bottom: 2.5rem;
-        max-width: 1440px;
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    html, body, [class*="css"], .stApp {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
+
+    .stApp {
+        background-color: #060b16;
+        background-image:
+            radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.13), transparent 36%),
+            radial-gradient(circle at 88% 12%, rgba(167, 139, 250, 0.10), transparent 34%),
+            radial-gradient(circle at 72% 88%, rgba(245, 158, 11, 0.08), transparent 38%),
+            radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+    }
+
+    #MainMenu, footer {
+        visibility: hidden;
+        height: 0;
+    }
+    header[data-testid="stHeader"] {
+        background: transparent;
+        backdrop-filter: none;
+    }
+
+    .block-container {
+        padding-top: 1.0rem;
+        padding-bottom: 2.5rem;
+        max-width: 1460px;
+    }
+
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, rgba(10, 17, 32, 0.96) 0%, rgba(6, 11, 22, 0.98) 100%);
+        border-right: 1px solid rgba(56, 189, 248, 0.16);
+    }
+    [data-testid="stSidebar"] .stButton > button {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        background: linear-gradient(135deg, rgba(14, 116, 144, 0.45), rgba(30, 64, 175, 0.35));
+        color: #f8fafc;
+        font-weight: 600;
+        transition: all 0.18s ease;
+    }
+    [data-testid="stSidebar"] .stButton > button:hover {
+        border-color: #38bdf8;
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.32);
+        transform: translateY(-1px);
+    }
+
     .hero-banner {
+        position: relative;
+        overflow: hidden;
         background:
-            radial-gradient(circle at 88% 20%, rgba(56, 189, 248, 0.20), transparent 42%),
-            radial-gradient(circle at 12% 85%, rgba(245, 158, 11, 0.10), transparent 38%),
-            linear-gradient(135deg, #0b1120 0%, #152036 56%, #0f3d4c 100%);
-        border: 1px solid rgba(56, 189, 248, 0.28);
-        border-radius: 16px;
-        padding: 1.35rem 1.75rem;
-        margin-bottom: 1.15rem;
-        box-shadow: 0 12px 32px rgba(2, 6, 23, 0.34);
+            radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.24), transparent 44%),
+            radial-gradient(circle at 14% 84%, rgba(245, 158, 11, 0.13), transparent 40%),
+            linear-gradient(135deg, rgba(11, 18, 34, 0.95) 0%, rgba(21, 32, 54, 0.92) 55%, rgba(12, 58, 74, 0.92) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.32);
+        border-radius: 18px;
+        padding: 1.3rem 1.7rem;
+        margin-bottom: 0.95rem;
+        box-shadow: 0 16px 40px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(12px);
         color: #f8fafc;
     }
     .hero-top {
@@ -72,128 +127,187 @@ _CUSTOM_CSS = """
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.75rem;
+        gap: 0.85rem;
     }
     .hero-title {
-        font-size: 1.68rem;
-        font-weight: 700;
-        letter-spacing: -0.025em;
+        font-size: 1.75rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
         margin: 0;
-        color: #f8fafc;
+        background: linear-gradient(90deg, #f8fafc 0%, #bae6fd 58%, #38bdf8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
     .hero-sub {
         margin: 0.35rem 0 0 0;
         color: #cbd5e1;
-        font-size: 0.91rem;
+        font-size: 0.89rem;
+    }
+    .hero-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
     }
     .status-pill {
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0.36rem 0.9rem;
+        gap: 0.48rem;
+        padding: 0.38rem 0.95rem;
         border-radius: 999px;
-        font-size: 0.79rem;
-        font-weight: 600;
-        background: rgba(15, 23, 42, 0.65);
-        border: 1px solid rgba(56, 189, 248, 0.42);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(56, 189, 248, 0.45);
         color: #7dd3fc;
         white-space: nowrap;
         backdrop-filter: blur(6px);
+    }
+    @keyframes pulseDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.55; transform: scale(1.28); }
     }
     .status-dot {
         width: 8px;
         height: 8px;
         border-radius: 50%;
         background: #22c55e;
-        box-shadow: 0 0 9px rgba(34, 197, 94, 0.85);
+        box-shadow: 0 0 10px rgba(34, 197, 94, 0.95);
+        animation: pulseDot 1.9s ease-in-out infinite;
     }
+
+    /* Bento KPI cards with distinct top accent colors */
     [data-testid="stMetric"] {
-        background: linear-gradient(180deg, rgba(24, 34, 54, 0.82) 0%, rgba(13, 20, 35, 0.92) 100%);
-        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: linear-gradient(180deg, rgba(20, 30, 48, 0.84) 0%, rgba(10, 16, 29, 0.94) 100%);
+        border: 1px solid rgba(148, 163, 184, 0.18);
         border-top: 3px solid #38bdf8;
-        border-radius: 12px;
-        padding: 0.9rem 1.05rem;
-        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.22);
-        transition: transform 0.14s ease, border-color 0.14s ease;
+        border-radius: 14px;
+        padding: 0.95rem 1.1rem;
+        box-shadow: 0 8px 24px rgba(2, 6, 23, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(10px);
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
     [data-testid="stMetric"]:hover {
-        transform: translateY(-2px);
-        border-color: rgba(56, 189, 248, 0.45);
+        transform: translateY(-3px);
+        border-color: rgba(56, 189, 248, 0.48);
+        box-shadow: 0 12px 28px rgba(2, 6, 23, 0.42), 0 0 16px rgba(56, 189, 248, 0.14);
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) [data-testid="stMetric"] {
+        border-top-color: #fb7185;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) [data-testid="stMetric"] {
+        border-top-color: #a78bfa;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) [data-testid="stMetric"] {
+        border-top-color: #f59e0b;
     }
     [data-testid="stMetricLabel"] {
-        font-size: 0.78rem;
-        font-weight: 600;
+        font-size: 0.75rem;
+        font-weight: 700;
         color: #94a3b8;
         text-transform: uppercase;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.05em;
     }
     [data-testid="stMetricValue"] {
+        font-family: 'JetBrains Mono', 'Plus Jakarta Sans', monospace;
         font-size: 1.52rem;
         font-weight: 700;
         color: #f8fafc;
+        font-variant-numeric: tabular-nums;
     }
+
+    /* Glass frame around Altair charts, tables, and expanders */
+    [data-testid="stVegaLiteChart"] {
+        background: linear-gradient(180deg, rgba(16, 24, 40, 0.76) 0%, rgba(10, 16, 29, 0.88) 100%);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 14px;
+        padding: 0.7rem 0.75rem 0.3rem 0.55rem;
+        box-shadow: 0 8px 24px rgba(2, 6, 23, 0.25);
+        backdrop-filter: blur(8px);
+    }
+    [data-testid="stDataFrame"] {
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.22);
+    }
+    [data-testid="stExpander"] {
+        background: rgba(13, 21, 38, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 12px;
+        backdrop-filter: blur(8px);
+    }
+
     .section-header {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
-        margin-top: 1.05rem;
+        margin-top: 1.25rem;
         margin-bottom: 0.65rem;
-        padding-bottom: 0.38rem;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+        padding-bottom: 0.42rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.2);
     }
     .section-title {
-        font-size: 1.1rem;
+        font-size: 1.12rem;
         font-weight: 700;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.015em;
         margin: 0;
         color: #f1f5f9;
     }
     .panel-label {
-        font-size: 0.88rem;
+        font-size: 0.86rem;
         font-weight: 600;
         color: #cbd5e1;
         margin: 0.15rem 0 0.45rem 0;
     }
     .badge {
         display: inline-block;
-        padding: 0.22rem 0.7rem;
+        padding: 0.22rem 0.72rem;
         border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.01em;
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.015em;
     }
     .badge-ok {
         background: rgba(34, 197, 94, 0.15);
         color: #4ade80;
-        border: 1px solid rgba(34, 197, 94, 0.38);
+        border: 1px solid rgba(34, 197, 94, 0.4);
     }
     .badge-warn {
-        background: rgba(245, 158, 11, 0.15);
+        background: rgba(245, 158, 11, 0.16);
         color: #fbbf24;
-        border: 1px solid rgba(245, 158, 11, 0.38);
+        border: 1px solid rgba(245, 158, 11, 0.4);
     }
     .badge-danger {
         background: rgba(244, 63, 94, 0.16);
         color: #fb7185;
-        border: 1px solid rgba(244, 63, 94, 0.4);
+        border: 1px solid rgba(244, 63, 94, 0.42);
     }
     .badge-muted {
-        background: rgba(148, 163, 184, 0.15);
+        background: rgba(148, 163, 184, 0.14);
         color: #cbd5e1;
-        border: 1px solid rgba(148, 163, 184, 0.34);
+        border: 1px solid rgba(148, 163, 184, 0.3);
     }
+
     .weather-card {
         background:
-            radial-gradient(circle at 92% 16%, rgba(56, 189, 248, 0.16), transparent 46%),
-            linear-gradient(180deg, rgba(24, 34, 54, 0.86) 0%, rgba(13, 20, 35, 0.94) 100%);
-        border: 1px solid rgba(56, 189, 248, 0.24);
+            radial-gradient(circle at 92% 16%, rgba(56, 189, 248, 0.18), transparent 46%),
+            linear-gradient(180deg, rgba(20, 30, 48, 0.86) 0%, rgba(10, 16, 29, 0.95) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.26);
         border-top: 3px solid #38bdf8;
         border-radius: 14px;
         padding: 1rem 1.15rem;
-        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.22);
+        box-shadow: 0 8px 22px rgba(2, 6, 23, 0.28);
+        backdrop-filter: blur(8px);
+        transition: transform 0.18s ease, border-color 0.18s ease;
         height: 100%;
+    }
+    .weather-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(56, 189, 248, 0.5);
     }
     .weather-head {
         display: flex;
@@ -220,10 +334,11 @@ _CUSTOM_CSS = """
         margin: 0.45rem 0 0.7rem 0;
     }
     .weather-icon {
-        font-size: 2.05rem;
+        font-size: 2.1rem;
         line-height: 1;
     }
     .weather-temp {
+        font-family: 'JetBrains Mono', monospace;
         font-size: 1.72rem;
         font-weight: 700;
         color: #f8fafc;
@@ -242,12 +357,12 @@ _CUSTOM_CSS = """
         margin-top: 0.45rem;
     }
     .weather-chip {
-        font-size: 0.74rem;
+        font-size: 0.73rem;
         color: #e2e8f0;
-        background: rgba(15, 23, 42, 0.72);
+        background: rgba(15, 23, 42, 0.76);
         border: 1px solid rgba(148, 163, 184, 0.24);
         border-radius: 999px;
-        padding: 0.2rem 0.58rem;
+        padding: 0.2rem 0.6rem;
         white-space: nowrap;
     }
     .weather-foot {
@@ -387,7 +502,334 @@ def fetch_live_weather(adm4: str) -> dict[str, object] | None:
     }
 
 
-def _render_weather_card(cam_id: str, meta: dict[str, str], weather: dict[str, object]) -> None:
+def _render_live_clock_bar(last_sync_label: str, auto_label: str) -> None:
+    """Render a compact ticking WIB digital clock widget without blocking Streamlit."""
+    safe_sync = html.escape(last_sync_label)
+    safe_auto = html.escape(auto_label)
+    components.html(
+        f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8" />
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600&display=swap');
+            html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden; }}
+            .bar {{
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+              font-family: 'Plus Jakarta Sans', sans-serif;
+              font-size: 12.5px;
+              color: #cbd5e1;
+              padding: 2px 2px 0 2px;
+            }}
+            .clock-pill {{
+              display: inline-flex;
+              align-items: center;
+              gap: 7px;
+              background: rgba(15, 23, 42, 0.8);
+              border: 1px solid rgba(56, 189, 248, 0.35);
+              border-radius: 999px;
+              padding: 4px 12px;
+              color: #7dd3fc;
+              font-family: 'JetBrains Mono', monospace;
+              font-weight: 700;
+              font-size: 12px;
+              letter-spacing: 0.02em;
+            }}
+            .dot {{
+              width: 7px;
+              height: 7px;
+              border-radius: 50%;
+              background: #38bdf8;
+              box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+            }}
+            .meta {{
+              display: inline-flex;
+              align-items: center;
+              gap: 10px;
+              color: #94a3b8;
+            }}
+            .chip {{
+              background: rgba(15, 23, 42, 0.72);
+              border: 1px solid rgba(148, 163, 184, 0.24);
+              border-radius: 999px;
+              padding: 3px 10px;
+              font-size: 11.5px;
+              color: #e2e8f0;
+            }}
+          </style>
+        </head>
+        <body>
+          <div class="bar">
+            <span class="clock-pill"><span class="dot"></span><span id="wib-clock">Memuat jam WIB...</span></span>
+            <span class="meta">
+              <span>Sinkron terakhir: <strong style="color:#e2e8f0">{safe_sync}</strong></span>
+              <span class="chip">{safe_auto}</span>
+            </span>
+          </div>
+          <script>
+            const fmt = new Intl.DateTimeFormat('id-ID', {{
+              timeZone: 'Asia/Jakarta',
+              weekday: 'short',
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              hour12: false
+            }});
+            function tick() {{
+              document.getElementById('wib-clock').textContent = fmt.format(new Date()).replace(/\\./g, ':') + ' WIB';
+            }}
+            tick();
+            setInterval(tick, 1000);
+          </script>
+        </body>
+        </html>
+        """,
+        height=34,
+    )
+
+
+def _render_camera_map(
+    daily_rows: list[dict[str, object]],
+    weather_map: dict[str, dict[str, object]],
+    selected_camera: str | None,
+) -> None:
+    """Render an interactive Leaflet dark mini-map for the 3 active Yogyakarta CCTV nodes."""
+    totals: dict[str, dict[str, float]] = {}
+    for row in daily_rows:
+        cid = str(row.get("camera_id", ""))
+        entry = totals.setdefault(cid, {"vehicles": 0.0, "violations": 0.0})
+        entry["vehicles"] += float(row.get("vehicles") or 0.0)
+        entry["violations"] += float(row.get("violations") or 0.0)
+
+    markers = []
+    for cid, meta in _ACTIVE_CAMERAS.items():
+        if selected_camera is not None and cid != selected_camera:
+            continue
+        stat = totals.get(cid, {"vehicles": 0.0, "violations": 0.0})
+        veh = stat["vehicles"]
+        vio = stat["violations"]
+        rate_pct = (vio / veh * 100.0) if veh > 0 else 0.0
+        if rate_pct >= 2.2:
+            color = "#fb7185"
+        elif rate_pct >= 1.8:
+            color = "#f59e0b"
+        else:
+            color = "#22c55e"
+        w = weather_map.get(cid)
+        weather_text = (
+            f"{_weather_icon(str(w.get('weather_desc', '')))} {w.get('temp_c', '—')}°C · {w.get('weather_desc', '')}"
+            if w
+            else "Cuaca belum tersedia"
+        )
+        markers.append(
+            {
+                "id": cid,
+                "title": str(meta["title"]),
+                "kecamatan": str(meta["kecamatan"]),
+                "adm4": str(meta["adm4"]),
+                "lat": float(meta["lat"]),
+                "lon": float(meta["lon"]),
+                "vehicles": int(veh),
+                "violations": int(vio),
+                "rate": round(rate_pct, 2),
+                "color": color,
+                "weather": weather_text,
+            }
+        )
+
+    payload = json.dumps(markers, ensure_ascii=False).replace("</", "<\\/")
+    zoom_level = 15 if len(markers) == 1 else 13
+    components.html(
+        f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8" />
+          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+          <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+          <style>
+            html, body, #map {{
+              margin: 0;
+              padding: 0;
+              width: 100%;
+              height: 100%;
+              background: #0a1120;
+              font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            }}
+            .map-wrap {{
+              position: relative;
+              width: 100%;
+              height: 315px;
+              border-radius: 14px;
+              overflow: hidden;
+              border: 1px solid rgba(56, 189, 248, 0.25);
+              box-shadow: 0 10px 26px rgba(2, 6, 23, 0.35);
+            }}
+            .leaflet-popup-content-wrapper {{
+              background: #0f172a;
+              color: #f8fafc;
+              border: 1px solid rgba(56, 189, 248, 0.35);
+              border-radius: 12px;
+              box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            }}
+            .leaflet-popup-tip {{
+              background: #0f172a;
+            }}
+            .leaflet-tile-pane {{
+              filter: invert(100%) hue-rotate(180deg) brightness(0.90) contrast(0.94) saturate(0.75);
+            }}
+            .leaflet-control-attribution {{
+              background: rgba(10, 17, 32, 0.78) !important;
+              color: #94a3b8 !important;
+            }}
+            .leaflet-control-attribution a {{
+              color: #7dd3fc !important;
+            }}
+            .cam-dot {{
+              position: relative;
+              width: 18px;
+              height: 18px;
+              border-radius: 50%;
+              border: 2.5px solid #f8fafc;
+              box-shadow: 0 0 14px currentColor;
+            }}
+            @keyframes ripple {{
+              0% {{ transform: scale(1); opacity: 0.7; }}
+              100% {{ transform: scale(2.8); opacity: 0; }}
+            }}
+            .cam-dot::after {{
+              content: "";
+              position: absolute;
+              inset: -3px;
+              border-radius: 50%;
+              border: 2px solid currentColor;
+              animation: ripple 2s ease-out infinite;
+            }}
+            .cam-label {{
+              background: rgba(10, 17, 32, 0.88);
+              border: 1px solid rgba(56, 189, 248, 0.45);
+              color: #f8fafc;
+              font-size: 11px;
+              font-weight: 700;
+              padding: 2px 7px;
+              border-radius: 999px;
+              white-space: nowrap;
+              box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            }}
+            .legend {{
+              position: absolute;
+              bottom: 10px;
+              left: 10px;
+              z-index: 900;
+              background: rgba(10, 17, 32, 0.86);
+              border: 1px solid rgba(148, 163, 184, 0.25);
+              border-radius: 10px;
+              padding: 6px 10px;
+              color: #cbd5e1;
+              font-size: 11px;
+              display: flex;
+              gap: 10px;
+              backdrop-filter: blur(6px);
+            }}
+            .legend span {{ display: inline-flex; align-items: center; gap: 4px; }}
+            .sw {{ width: 8px; height: 8px; border-radius: 50%; display: inline-block; }}
+            .fallback {{
+              display: grid;
+              grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+              gap: 10px;
+              padding: 16px;
+              color: #e2e8f0;
+            }}
+            .fb-card {{
+              background: #111c33;
+              border: 1px solid rgba(56, 189, 248, 0.28);
+              border-radius: 10px;
+              padding: 12px;
+              font-size: 12px;
+            }}
+          </style>
+        </head>
+        <body>
+          <div class="map-wrap">
+            <div id="map"></div>
+            <div class="legend">
+              <span><i class="sw" style="background:#22c55e"></i>&lt; 1.8%</span>
+              <span><i class="sw" style="background:#f59e0b"></i>1.8–2.2%</span>
+              <span><i class="sw" style="background:#fb7185"></i>&ge; 2.2%</span>
+            </div>
+          </div>
+          <script>
+            const cams = {payload};
+            function esc(s) {{
+              return String(s).replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c]));
+            }}
+            if (typeof L === 'undefined') {{
+              document.getElementById('map').innerHTML =
+                '<div class="fallback">' + cams.map(c =>
+                  `<div class="fb-card"><strong>${{esc(c.id)}}</strong> · ${{esc(c.kecamatan)}}<br/>` +
+                  `${{esc(c.title)}}<br/>Koordinat: ${{c.lat.toFixed(5)}}, ${{c.lon.toFixed(5)}}<br/>` +
+                  `Kendaraan: ${{c.vehicles.toLocaleString('id-ID')}} · Pelanggaran: ${{c.violations}} (${{c.rate}}%)<br/>` +
+                  `${{esc(c.weather)}}</div>`
+                ).join('') + '</div>';
+            }} else {{
+              const map = L.map('map', {{ zoomControl: true, attributionControl: true }});
+              L.tileLayer('https://tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+              }}).addTo(map);
+              const bounds = [];
+              cams.forEach(c => {{
+                bounds.push([c.lat, c.lon]);
+                const icon = L.divIcon({{
+                  className: '',
+                  html: `<div class="cam-dot" style="background:${{c.color}};color:${{c.color}}"></div>`,
+                  iconSize: [18, 18],
+                  iconAnchor: [9, 9]
+                }});
+                const marker = L.marker([c.lat, c.lon], {{ icon }}).addTo(map);
+                marker.bindTooltip(`<span class="cam-label">${{esc(c.id)}} · ${{c.rate}}%</span>`, {{
+                  permanent: true,
+                  direction: 'top',
+                  offset: [0, -10],
+                  opacity: 1,
+                  className: 'leaflet-label-clean'
+                }});
+                marker.bindPopup(`
+                  <div style="min-width:210px;font-size:12px;line-height:1.45">
+                    <div style="font-weight:700;font-size:13px;color:#38bdf8">${{esc(c.id)}} · ${{esc(c.kecamatan)}}</div>
+                    <div style="color:#cbd5e1;margin-bottom:6px">${{esc(c.title)}}</div>
+                    <div>Kendaraan: <strong>${{c.vehicles.toLocaleString('id-ID')}}</strong></div>
+                    <div>Pelanggaran: <strong>${{c.violations.toLocaleString('id-ID')}}</strong> (<span style="color:${{c.color}};font-weight:700">${{c.rate}}%</span>)</div>
+                    <div style="margin-top:4px;color:#7dd3fc">${{esc(c.weather)}}</div>
+                    <div style="margin-top:4px;font-size:10.5px;color:#94a3b8">${{c.lat.toFixed(5)}}, ${{c.lon.toFixed(5)}} · ${{esc(c.adm4)}}</div>
+                  </div>
+                `);
+              }});
+              if (bounds.length === 1) {{
+                map.setView(bounds[0], {zoom_level});
+              }} else if (bounds.length > 1) {{
+                map.fitBounds(bounds, {{ padding: [52, 52], maxZoom: 14 }});
+              }} else {{
+                map.setView([-7.817, 110.374], 13);
+              }}
+            }}
+          </script>
+        </body>
+        </html>
+        """,
+        height=320,
+    )
+
+
+def _render_weather_card(cam_id: str, meta: dict[str, object], weather: dict[str, object]) -> None:
     desc = str(weather.get("weather_desc") or "Tidak diketahui")
     icon = _weather_icon(desc)
     temp = weather.get("temp_c")
@@ -414,10 +856,10 @@ def _render_weather_card(cam_id: str, meta: dict[str, str], weather: dict[str, o
         <div class="weather-card">
             <div class="weather-head">
                 <div>
-                    <p class="weather-cam">{html.escape(cam_id)} · {html.escape(meta['kecamatan'])}</p>
-                    <p class="weather-loc">{html.escape(meta['title'])}</p>
+                    <p class="weather-cam">{html.escape(cam_id)} · {html.escape(str(meta['kecamatan']))}</p>
+                    <p class="weather-loc">{html.escape(str(meta['title']))}</p>
                 </div>
-                <span class="badge badge-muted">{html.escape(meta['adm4'])}</span>
+                <span class="badge badge-muted">{html.escape(str(meta['adm4']))}</span>
             </div>
             <div class="weather-main">
                 <div class="weather-icon">{icon}</div>
@@ -439,9 +881,9 @@ def _style_chart(chart: alt.Chart) -> alt.Chart:
     return (
         chart.configure_view(strokeOpacity=0)
         .configure_axis(
-            gridColor="rgba(148, 163, 184, 0.14)",
-            domainColor="rgba(148, 163, 184, 0.25)",
-            tickColor="rgba(148, 163, 184, 0.25)",
+            gridColor="rgba(148, 163, 184, 0.12)",
+            domainColor="rgba(148, 163, 184, 0.22)",
+            tickColor="rgba(148, 163, 184, 0.22)",
             labelColor="#cbd5e1",
             titleColor="#94a3b8",
             labelFontSize=11,
@@ -461,9 +903,9 @@ def _build_hourly_area_chart(
     value_col: str,
     y_title: str,
     stroke_color: str,
-    fill_color: str,
+    gradient_top: str,
 ) -> alt.Chart:
-    """Create a sleek Altair area+line chart with WIB tooltips."""
+    """Create a sleek Altair area+line chart with vertical linear gradient & WIB tooltips."""
     base = alt.Chart(frame).encode(
         x=alt.X(
             "hour_start:T",
@@ -476,17 +918,20 @@ def _build_hourly_area_chart(
             alt.Tooltip(f"{value_col}:Q", title=y_title, format=",.0f"),
         ],
     )
-    area = base.mark_area(
-        color=fill_color,
-        opacity=0.24,
-        interpolate="monotone",
+    gradient = alt.Gradient(
+        gradient="linear",
+        stops=[
+            alt.GradientStop(color=gradient_top, offset=0),
+            alt.GradientStop(color="rgba(6, 11, 22, 0.0)", offset=1),
+        ],
+        x1=1,
+        x2=1,
+        y1=1,
+        y2=0,
     )
-    line = base.mark_line(
-        color=stroke_color,
-        strokeWidth=2.6,
-        interpolate="monotone",
-    )
-    points = base.mark_circle(color=stroke_color, size=60)
+    area = base.mark_area(color=gradient, interpolate="monotone")
+    line = base.mark_line(color=stroke_color, strokeWidth=2.8, interpolate="monotone")
+    points = base.mark_circle(color=stroke_color, size=62, stroke="#0f172a", strokeWidth=1.5)
     return _style_chart((area + line + points).properties(height=275).interactive())
 
 
@@ -503,7 +948,7 @@ def _build_comparison_chart(frame: pd.DataFrame) -> alt.Chart:
     )
     chart = (
         alt.Chart(melted)
-        .mark_line(point=alt.OverlayMarkDef(size=65), strokeWidth=2.8, interpolate="monotone")
+        .mark_line(point=alt.OverlayMarkDef(size=70), strokeWidth=2.9, interpolate="monotone")
         .encode(
             x=alt.X(
                 "hour_start:T",
@@ -628,6 +1073,7 @@ if not token.strip():
         """,
         unsafe_allow_html=True,
     )
+    _render_live_clock_bar("—", "Manual")
     st.info("Masukkan JWT viewer di sidebar untuk membaca data melalui API terautentikasi.")
     st.stop()
 
@@ -662,9 +1108,32 @@ with st.sidebar:
         ["Semua jenis", *violation_kinds],
     )
     st.divider()
+    st.markdown("### 🔄 Pembaruan Data")
+    if st.button("🔄 Refresh sekarang", key="btn_manual_refresh"):
+        fetch_live_weather.clear()
+        st.rerun()
+    auto_refresh = st.toggle("Auto-refresh", value=False, key="toggle_auto_refresh")
+    refresh_choice = st.radio(
+        "Interval auto-refresh",
+        ["30 dtk", "60 dtk", "5 mnt"],
+        index=1,
+        horizontal=True,
+        disabled=not auto_refresh,
+        key="radio_refresh_interval",
+    )
+    st.divider()
     st.caption(f"Kamera terdeteksi: **{len(camera_ids)}**")
     st.caption(f"Tanggal DQ aktif: **{end_date:%d %b %Y}**")
     st.caption(f"Endpoint: `{api_url}`")
+
+_INTERVAL_SECONDS = {"30 dtk": 30, "60 dtk": 60, "5 mnt": 300}
+auto_label = f"Auto-refresh: {refresh_choice}" if auto_refresh else "Auto-refresh: Off"
+if auto_refresh:
+    @st.fragment(run_every=timedelta(seconds=_INTERVAL_SECONDS[refresh_choice]))
+    def _auto_refresh_tick() -> None:
+        st.rerun(scope="app")
+
+    _auto_refresh_tick()
 
 camera_id = None if selected_camera_label == "Semua kamera" else selected_camera_label
 kind = None if selected_kind_label == "Semua jenis" else selected_kind_label
@@ -675,6 +1144,19 @@ predictions = filter_rows(data.predictions, camera_id=camera_id)
 latest_predictions = filter_rows(data.latest_predictions, camera_id=camera_id)
 metrics = calculate_metrics(traffic, violations, daily, latest_predictions)
 
+weather_targets = (
+    [(camera_id, _ACTIVE_CAMERAS[camera_id])]
+    if camera_id in _ACTIVE_CAMERAS
+    else list(_ACTIVE_CAMERAS.items())
+)
+weather_map: dict[str, dict[str, object]] = {}
+weather_results: list[tuple[str, dict[str, object], dict[str, object]]] = []
+for w_cam_id, w_meta in weather_targets:
+    w_data = fetch_live_weather(str(w_meta["adm4"]))
+    if w_data is not None:
+        weather_map[w_cam_id] = w_data
+        weather_results.append((w_cam_id, w_meta, w_data))
+
 scope_label = html.escape(selected_camera_label)
 st.markdown(
     f"""
@@ -683,17 +1165,20 @@ st.markdown(
             <div>
                 <h1 class="hero-title">🚦 Traffic Violation Mesh</h1>
                 <p class="hero-sub">
-                    Ringkasan Mart Gold &amp; Prediksi Per Jam · Periode
+                    Yogyakarta ATCS Command Center · Periode
                     <strong>{start_date:%d %b %Y} – {end_date:%d %b %Y} WIB</strong>
                     · Cakupan: <strong>{scope_label}</strong>
                 </p>
             </div>
-            <span class="status-pill"><span class="status-dot"></span>Live Serving · {len(camera_ids)} Kamera</span>
+            <div class="hero-badges">
+                <span class="status-pill"><span class="status-dot"></span>Live Serving · {len(camera_ids)} Kamera</span>
+            </div>
         </div>
     </div>
     """,
     unsafe_allow_html=True,
 )
+_render_live_clock_bar(datetime.now(_JAKARTA).strftime("%H:%M:%S WIB"), auto_label)
 
 metric_columns = st.columns(4)
 metric_columns[0].metric("Kendaraan / jam", _format_count(metrics.average_vehicles_per_hour))
@@ -735,7 +1220,7 @@ with traffic_chart:
                 "vehicle_count",
                 "Jumlah Kendaraan",
                 "#38bdf8",
-                "#0284c7",
+                "rgba(56, 189, 248, 0.42)",
             ),
             width="stretch",
         )
@@ -766,12 +1251,18 @@ with violation_chart:
                 "count",
                 "Jumlah Pelanggaran",
                 "#fb7185",
-                "#e11d48",
+                "rgba(251, 113, 133, 0.42)",
             ),
             width="stretch",
         )
     else:
         st.info("Belum ada data pelanggaran pada filter ini.")
+
+st.markdown(
+    '<div class="section-header"><h3 class="section-title">🗺️ Peta Sebaran 3 Kamera CCTV ATCS Yogyakarta</h3><span class="badge badge-ok">Koordinat ATCS Resmi</span></div>',
+    unsafe_allow_html=True,
+)
+_render_camera_map(daily, weather_map, camera_id)
 
 if daily or violations:
     st.markdown(
@@ -881,17 +1372,6 @@ if comparison:
     st.altair_chart(_build_comparison_chart(comparison_frame), width="stretch")
 else:
     st.info("Belum ada data prediksi atau aktual pada filter ini.")
-
-weather_targets = (
-    [(camera_id, _ACTIVE_CAMERAS[camera_id])]
-    if camera_id in _ACTIVE_CAMERAS
-    else list(_ACTIVE_CAMERAS.items())
-)
-weather_results: list[tuple[str, dict[str, str], dict[str, object]]] = []
-for w_cam_id, w_meta in weather_targets:
-    w_data = fetch_live_weather(w_meta["adm4"])
-    if w_data is not None:
-        weather_results.append((w_cam_id, w_meta, w_data))
 
 weather_badge = (
     '<span class="badge badge-ok">Live BMKG · Cache 15 mnt</span>'

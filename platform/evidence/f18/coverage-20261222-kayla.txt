@@ -1,0 +1,46 @@
+........................................................................ [ 48%]
+........................................................................ [ 96%]
+......                                                                   [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                                         Stmts   Miss  Cover
+----------------------------------------------------------------
+src\traffic_platform\__init__.py                 1      0   100%
+src\traffic_platform\alert_receiver.py          83      9    89%
+src\traffic_platform\api.py                    295     39    87%
+src\traffic_platform\auth.py                    40      4    90%
+src\traffic_platform\backup.py                 114     31    73%
+src\traffic_platform\batch_benchmark.py         38      2    95%
+src\traffic_platform\batch_evidence.py          38     38     0%
+src\traffic_platform\bronze.py                 110     25    77%
+src\traffic_platform\checks.py                 104     78    25%
+src\traffic_platform\config.py                  41      0   100%
+src\traffic_platform\dashboard_data.py         152     17    89%
+src\traffic_platform\delta_smoke.py             50     50     0%
+src\traffic_platform\dev_token.py               39     18    54%
+src\traffic_platform\dictionary.py             110     34    69%
+src\traffic_platform\dimensions.py             243    118    51%
+src\traffic_platform\dq.py                     320    186    42%
+src\traffic_platform\features.py               255     61    76%
+src\traffic_platform\governance.py              98     18    82%
+src\traffic_platform\kafka_probe.py             75     31    59%
+src\traffic_platform\live_quality.py            88     17    81%
+src\traffic_platform\local_mirror.py           158    101    36%
+src\traffic_platform\ml_benchmark.py            62      4    94%
+src\traffic_platform\ml_inference.py           202     44    78%
+src\traffic_platform\ml_tracking.py             57      4    93%
+src\traffic_platform\ml_train.py               179     26    85%
+src\traffic_platform\ops.py                     94     31    67%
+src\traffic_platform\pg_backup.py              110     80    27%
+src\traffic_platform\pipeline_metrics.py        46     19    59%
+src\traffic_platform\publish_ops.py            126     48    62%
+src\traffic_platform\push.py                   123     49    60%
+src\traffic_platform\retention.py               47     28    40%
+src\traffic_platform\sources.py                 41     20    51%
+src\traffic_platform\storage.py                 10      1    90%
+src\traffic_platform\stream_lag_metrics.py     113     49    57%
+src\traffic_platform\structured_logging.py      36      7    81%
+----------------------------------------------------------------
+TOTAL                                         3698   1287    65%
+150 passed, 55 warnings in 22.15s

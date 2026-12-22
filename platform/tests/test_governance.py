@@ -11,7 +11,8 @@ def test_catalog_is_valid():
     names = [item["name"] for item in catalog["datasets"]]
     assert len(names) == len(set(names))
     assert sum(1 for item in catalog["datasets"] if item["status"] == "active") >= 8
-    assert any(item["status"] == "planned" for item in catalog["datasets"])
+    assert all(item["schema"] for item in catalog["datasets"])
+    assert any(item["path"] == "s3://traffic/bronze" for item in catalog["datasets"])
 
 
 def test_catalog_detects_missing_field_and_duplicate():

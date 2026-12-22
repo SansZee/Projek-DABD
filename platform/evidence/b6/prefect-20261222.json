@@ -1,0 +1,42 @@
+[
+  {
+    "id": "01a29c2f-44ee-7fc2-a0c6-25e50cab0e01",
+    "name": "daft-goshawk",
+    "deployment_id": "ca99e05f-d8a5-45f2-9a7d-7c4c7584a4ef",
+    "auto_scheduled": true,
+    "expected_start_time": "2026-12-22T05:23:00Z",
+    "start_time": "2026-12-22T05:23:00.673295Z",
+    "end_time": "2026-12-22T05:23:25.680294Z",
+    "state_name": "Completed"
+  },
+  {
+    "id": "8e551369-ec14-43d5-9526-c2d0d6e62b39",
+    "name": "wondrous-mamba",
+    "deployment_id": "ca99e05f-d8a5-45f2-9a7d-7c4c7584a4ef",
+    "auto_scheduled": false,
+    "expected_start_time": "2026-12-22T05:17:55.312975Z",
+    "start_time": "2026-12-22T05:18:03.168691Z",
+    "end_time": "2026-12-22T05:18:11.277415Z",
+    "state_name": "Completed"
+  },
+  {
+    "id": "01a29c29-7c0b-7ff4-9d4d-fc5dc6ffd5a0",
+    "name": "ingenious-stoat",
+    "deployment_id": "ca99e05f-d8a5-45f2-9a7d-7c4c7584a4ef",
+    "auto_scheduled": true,
+    "expected_start_time": "2026-12-22T05:13:00Z",
+    "start_time": "2026-12-22T05:14:13.978141Z",
+    "end_time": "2026-12-22T05:14:27.459762Z",
+    "state_name": "Failed"
+  },
+  {
+    "id": "e03f57b6-a98b-4254-bba2-987351a665ae",
+    "name": "fast-dalmatian",
+    "deployment_id": "ca99e05f-d8a5-45f2-9a7d-7c4c7584a4ef",
+    "auto_scheduled": false,
+    "expected_start_time": "2026-12-22T05:11:34.310960Z",
+    "start_time": "2026-12-22T05:11:47.520671Z",
+    "end_time": "2026-12-22T05:14:01.908034Z",
+    "state_name": "Failed"
+  }
+]

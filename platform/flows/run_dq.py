@@ -8,16 +8,10 @@ from prefect import flow, get_run_logger, task
 from prefect.context import get_run_context
 
 from traffic_platform.config import Settings
-from traffic_platform.dq import classify, latest_summary, run_cross_dataset, run_dataset
+from traffic_platform.dq import DATASET_PATHS, RULES, evaluate_gate, run_cross_dataset, run_dataset
 from traffic_platform.ops import now_iso, record_run
 
-DATASETS = [
-    "dim_camera",
-    "dim_weather",
-    "dim_calendar",
-    "violation",
-    "vehicle_seen",
-]
+DATASETS = list(DATASET_PATHS)
 
 
 @task(retries=1, retry_delay_seconds=30, log_prints=True)
@@ -41,29 +35,9 @@ def dq_cross_dataset(run_id: str) -> dict:
     return result
 
 
-@task(log_prints=True)
-def publish_gate(include_warn: bool = False, max_invalid_ratio: float = 0.05) -> dict:
-    summary = latest_summary(Settings.from_env())
-    if summary.empty:
-        raise RuntimeError("gate: dq_report kosong")
-
-    blocked = []
-    for _, row in summary.iterrows():
-        ratio = row["all_ratio"] if include_warn else row["error_ratio"]
-        status = classify(ratio, ratio, False, 0.01, max_invalid_ratio)
-        print(f"gate {row['dataset']:22} ratio={ratio:.4f} -> {status}")
-        if status == "blocked":
-            blocked.append(row["dataset"])
-
-    if blocked:
-        raise RuntimeError(
-            "publish diblokir oleh DQ gate: " + ", ".join(blocked)
-        )
-    return {"status": "allowed", "datasets": list(summary["dataset"])}
-
-
 @flow(name="run-dq")
-def run_dq(include_warn: bool = False, max_invalid_ratio: float = 0.05) -> dict:
+def run_dq(include_warn: bool = False, max_invalid_ratio: float = 0.05,
+           dimensions_only: bool = False) -> dict:
     settings = Settings.from_env()
     logger = get_run_logger()
     try:
@@ -73,17 +47,29 @@ def run_dq(include_warn: bool = False, max_invalid_ratio: float = 0.05) -> dict:
     started = now_iso()
 
     inputs: list[dict] = []
+    params = {"dimensions_only": dimensions_only, "include_warn": include_warn,
+              "max_invalid_ratio": max_invalid_ratio}
     try:
-        results = [dq_dataset(dataset, run_id) for dataset in DATASETS]
-        results.append(dq_cross_dataset(run_id))
+        required = DATASETS.copy()
+        if dimensions_only:
+            required = [d for d in required if d.startswith("dim_")]
+        results = [dq_dataset(dataset, run_id) for dataset in required]
+        if not dimensions_only:
+            required.append("cross_dataset_facts")
+            results.append(dq_cross_dataset(run_id))
         inputs = [
-            {"dataset": item["dataset"], "rows": item["rows"]}
+            {"dataset": "silver/" + DATASET_PATHS[item["dataset"]], "rows": item["rows"]}
             for item in results
-            if item["status"] != "missing"
+            if item["status"] != "missing" and item["dataset"] in DATASET_PATHS
         ]
-        gate = publish_gate(include_warn, max_invalid_ratio)
+        if not dimensions_only:
+            inputs.extend({"dataset": "gold/" + name}
+                          for name in ("fact_vehicle_pass", "fact_violation"))
+        params["checks"] = results
+        gate = evaluate_gate(results, required, include_warn=include_warn, block=max_invalid_ratio)
         outputs = [
-            {"dataset": "silver/dq_report", "rows": len(results)},
+            {"dataset": "silver/dq_report",
+             "rows": sum(1 + len(RULES.get(name, ["vehicles_ge_violations"])) for name in required)},
             *[
                 {"dataset": f"silver/quarantine_{item['dataset']}", "rows": item["quarantined"]}
                 for item in results
@@ -97,11 +83,11 @@ def run_dq(include_warn: bool = False, max_invalid_ratio: float = 0.05) -> dict:
             status="success",
             started_at=started,
             ended_at=now_iso(),
-            rows_in=sum(item["rows"] for item in inputs),
+            rows_in=sum(item.get("rows", 0) for item in inputs),
             rows_out=sum(item["rows"] for item in outputs),
             inputs=inputs,
             outputs=outputs,
-            params={"include_warn": include_warn, "max_invalid_ratio": max_invalid_ratio},
+            params=params,
         )
     except Exception as exc:  # noqa: BLE001
         record_run(
@@ -111,11 +97,11 @@ def run_dq(include_warn: bool = False, max_invalid_ratio: float = 0.05) -> dict:
             status="failed",
             started_at=started,
             ended_at=now_iso(),
-            rows_in=sum(item["rows"] for item in inputs),
+            rows_in=sum(item.get("rows", 0) for item in inputs),
             rows_out=0,
             inputs=inputs,
             error=f"{type(exc).__name__}: {exc}",
-            params={"include_warn": include_warn, "max_invalid_ratio": max_invalid_ratio},
+            params=params,
         )
         raise
 

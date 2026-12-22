@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import math
 import json
 import re
 import sys
@@ -160,6 +161,15 @@ def camera_rows(payload: list[dict], batch_id: str, updated_at: str) -> pd.DataF
     return frame
 
 
+def _precipitation(value) -> float | None:
+    if value is None:
+        return None
+    number = _number(value)
+    if isinstance(value, bool) or number is None or not math.isfinite(number):
+        raise ValueError("Format curah hujan BMKG tidak valid")
+    return number
+
+
 def weather_rows(snapshots: list[tuple[dict, dict]]) -> pd.DataFrame:
     rows = []
     for snapshot, payload in snapshots:
@@ -176,7 +186,7 @@ def weather_rows(snapshots: list[tuple[dict, dict]]) -> pd.DataFrame:
                         "local_datetime": slot.get("local_datetime"),
                         "utc_datetime": slot.get("utc_datetime"),
                         "t": _number(slot.get("t")),
-                        "tp": _number(slot.get("tp")),
+                        "tp": _precipitation(slot.get("tp")),
                         "hu": _number(slot.get("hu")),
                         "ws": _number(slot.get("ws")),
                         "wd": slot.get("wd"),
@@ -253,6 +263,8 @@ def latest_snapshots(
         body = client.get_object(
             Bucket=settings.minio_bucket, Key=snapshot["payload_key"]
         )["Body"].read()
+        if hashlib.sha256(body).hexdigest() != snapshot["checksum"]:
+            raise ValueError(f"Checksum Bronze tidak cocok: {snapshot['batch_id']}")
         out.append((snapshot, json.loads(body)))
     return out
 

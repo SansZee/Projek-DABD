@@ -105,7 +105,8 @@ def ingest_batch() -> dict:
             rows_out=totals,
             inputs=inputs,
             outputs=outputs,
-            params={"sources": ["registry", "weather", "calendar"]},
+            params={"sources": ["registry", "weather", "calendar"],
+                    "new_rows": sum(m["row_count"] for m in manifests if m["status"] == "ingested")},
         )
         logger.info("selesai: %s", ", ".join(statuses))
         return result

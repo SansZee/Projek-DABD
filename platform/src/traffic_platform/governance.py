@@ -71,10 +71,14 @@ def _parse_s3(path: str) -> tuple[str, str] | None:
     return bucket, key
 
 
-def check_storage(catalog: dict, settings: Settings) -> list[str]:
+def check_storage(catalog: dict, settings: Settings, layer: str | None = None) -> list[str]:
     client = s3_client(settings)
     problems: list[str] = []
     for dataset in catalog.get("datasets", []):
+        if layer == "batch" and not dataset["name"].startswith(("bronze_batch_", "silver_dim_")):
+            continue
+        if layer and layer != "batch" and dataset.get("layer") != layer:
+            continue
         if dataset.get("status") != "active":
             continue
         parsed = _parse_s3(dataset["path"])
@@ -92,7 +96,9 @@ def check_storage(catalog: dict, settings: Settings) -> list[str]:
             raw = client.list_objects_v2(
                 Bucket=bucket, Prefix=f"{prefix}/", MaxKeys=1
             )
-            exists = delta.get("KeyCount", 0) > 0 or raw.get("KeyCount", 0) > 0
+            exists = delta.get("KeyCount", 0) > 0
+            if dataset.get("format") != "delta":
+                exists = exists or raw.get("KeyCount", 0) > 0
         if not exists:
             problems.append(f"{dataset['name']}: tidak ada objek di {dataset['path']}")
     return problems
@@ -100,6 +106,7 @@ def check_storage(catalog: dict, settings: Settings) -> list[str]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Validasi governance/catalog.yaml")
+    ap.add_argument("--layer", choices=sorted(LAYERS | {"batch"}), help="batasi pemeriksaan storage")
     ap.add_argument("--storage", action="store_true", help="cek dataset aktif ada di MinIO")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
@@ -108,7 +115,7 @@ def main(argv=None) -> int:
     errors = validate_catalog(catalog)
     storage_problems = []
     if args.storage:
-        storage_problems = check_storage(catalog, Settings.from_env())
+        storage_problems = check_storage(catalog, Settings.from_env(), args.layer)
         errors.extend(storage_problems)
 
     datasets = catalog.get("datasets", [])

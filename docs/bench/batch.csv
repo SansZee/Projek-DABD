@@ -1,0 +1,11 @@
+mode,sample,bytes_in,rows_out,seconds,rows_per_s
+parse_and_transform,1,196143,225,0.0102552,21940.09
+transform_only,1,196143,225,0.0068048,33064.9
+parse_and_transform,2,196143,225,0.0096644,23281.32
+transform_only,2,196143,225,0.0071639,31407.47
+parse_and_transform,3,196143,225,0.0086246,26088.17
+transform_only,3,196143,225,0.0072888,30869.28
+parse_and_transform,4,196143,225,0.0100268,22439.86
+transform_only,4,196143,225,0.0079513,28297.26
+parse_and_transform,5,196143,225,0.0072081,31214.88
+transform_only,5,196143,225,0.0074688,30125.32

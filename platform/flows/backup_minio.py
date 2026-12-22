@@ -32,7 +32,7 @@ def backup_task() -> dict:
 
 @task(retries=1, retry_delay_seconds=30, log_prints=True)
 def restore_task(manifest: dict) -> dict:
-    result = restore_drill(Settings.from_env(), manifest, RESTORE_BUCKET)
+    result = restore_drill(Settings.from_env(), manifest, RESTORE_BUCKET, isolated=True)
     report = result["report"]
     print(
         f"restore -> {report['target_bucket']}: {report['object_count']} objek, "

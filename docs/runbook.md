@@ -26,7 +26,7 @@ docker compose stop prefect-worker prefect-server minio
 # JANGAN: docker compose down -v  (menghapus volume)
 ```
 
-Kafka/Postgres lokal tidak dijalankan di laptop ini; Kafka memakai broker laptop data.
+Batch B3–B6 hanya memerlukan Prefect dan MinIO. Untuk publish ops dan restore nyalakan PostgreSQL lokal. Stream memakai broker laptop data.
 
 ## 3. Cek kesehatan
 
@@ -50,6 +50,8 @@ Jangan deploy dari PowerShell Windows: entrypoint akan tersimpan sebagai path `D
 dan gagal di container Linux.
 
 ## 5. Urutan flow harian
+
+Untuk B3–B6 gunakan [batch-hourly](kayla-batch.md) yang menjalankan ingest, transformasi dan DQ dimensi setiap jam menit ke-23 WIB. Perintah per tahap di bawah untuk diagnosis atau rerun manual. Flow `run-dq` lengkap membutuhkan Silver stream dan Gold. Untuk batch saja, tambahkan `--param dimensions_only=true`.
 
 ```powershell
 # 1) ingest 3 sumber -> Bronze + manifest
@@ -333,11 +335,11 @@ docker compose --profile serving stop api dashboard caddy
 ```powershell
 cd platform
 uv run backup-minio
-uv run restore-minio --manifest evidence\b8\backup-<stamp>.json --target traffic-restore
+uv run restore-minio --manifest evidence\b8\backup-<stamp>.json --target traffic-restore --isolated
 ```
 
 - `verified=true` dan `mismatch=0` wajib.
-- Restore ke `traffic` hanya saat bencana; ke `traffic-restore` untuk drill.
+- Gunakan `--target traffic-restore --isolated` untuk drill. Bucket sumber ditolak.
 - Detail: `docs/backup.md`.
 
 Postgres lokal:
@@ -347,7 +349,7 @@ cd platform
 uv run pg-backup
 ```
 
-Menghasilkan dump + restore ke `traffic_restore` dan membandingkan checksum
+Menghasilkan dump + restore ke database baru `traffic_restore_<uuid>` dan membandingkan checksum
 `mart.*` + `ops.*`. Semua artefak ditandai `[LOCAL]`.
 
 ## 8. Backfill dan governance
@@ -398,7 +400,7 @@ report `traffic-local/silver/dq_report`. Semua `[LOCAL]`.
   untuk mengganti status lama `missing` dengan hasil validasi aktual.
 - Backup/restore Postgres lokal sudah diuji `[LOCAL]`; backup/restore bersama menunggu
   D1/A7 dan akses privat yang disetujui.
-- Flow belum dijadwalkan (cron); masih dijalankan manual.
+- Jadwal batch-hourly aktif pada menit ke-23 WIB. Backup tetap manual.
 - Kalender/weather memakai snapshot terakhir; backfill historis hanya dari Bronze.
 
 ## 11. Sebelum demo

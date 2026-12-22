@@ -1,0 +1,79 @@
+run_id,checked_at,dataset,rule,severity,total,failed,ratio,error_ratio,all_ratio,status,threshold_degraded,threshold_block,note
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.012691+00:00,dim_camera,__dataset__,error,157,0,0.0,0.0,0.127389,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.012691+00:00,dim_camera,active_camera_has_adm4,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,kamera aktif wajib punya adm4
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.012691+00:00,dim_camera,adm4_coverage,warn,157,20,0.127389,0.0,0.127389,fail,0.01,0.05,adm4 terisi untuk semua kamera
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.012691+00:00,dim_camera,camera_id_not_null,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,camera_id wajib
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.012691+00:00,dim_camera,camera_id_unique,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,camera_id unik
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.012691+00:00,dim_camera,coord_range,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,"lat -90..90, lon -180..180"
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.012691+00:00,dim_camera,stream_slug_not_null,warn,157,0,0.0,0.0,0.0,pass,0.01,0.05,slug stream terisi
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.297898+00:00,dim_weather,__dataset__,error,171,60,0.350877,0.350877,0.350877,blocked,0.01,0.05,ringkasan dataset (gate default: severity error)
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.297898+00:00,dim_weather,adm4_in_dim_camera,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,adm4 ada di dim_camera
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.297898+00:00,dim_weather,adm4_not_null,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,adm4 wajib
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.297898+00:00,dim_weather,humidity_range,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,hu 0..100
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.297898+00:00,dim_weather,local_datetime_not_null,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,local_datetime wajib
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.297898+00:00,dim_weather,precip_non_negative,error,171,60,0.350877,0.350877,0.350877,fail,0.01,0.05,tp >= 0
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.297898+00:00,dim_weather,temp_range,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,t -10..50
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.297898+00:00,dim_weather,weather_unique,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,unik per adm4+local_datetime
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.560447+00:00,dim_calendar,__dataset__,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.560447+00:00,dim_calendar,date_not_null,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,date wajib
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.560447+00:00,dim_calendar,date_unique,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,date unik
+8096bd41-dfd1-4240-969c-16bc55b152fb,2026-12-22T05:14:01.560447+00:00,dim_calendar,holiday_type_not_null,warn,55,0,0.0,0.0,0.0,pass,0.01,0.05,holiday_type terisi
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.647037+00:00,dim_camera,__dataset__,error,157,0,0.0,0.0,0.127389,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.647037+00:00,dim_camera,active_camera_has_adm4,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,kamera aktif wajib punya adm4
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.647037+00:00,dim_camera,adm4_coverage,warn,157,20,0.127389,0.0,0.127389,fail,0.01,0.05,adm4 terisi untuk semua kamera
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.647037+00:00,dim_camera,camera_id_not_null,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,camera_id wajib
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.647037+00:00,dim_camera,camera_id_unique,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,camera_id unik
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.647037+00:00,dim_camera,coord_range,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,"lat -90..90, lon -180..180"
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.647037+00:00,dim_camera,stream_slug_not_null,warn,157,0,0.0,0.0,0.0,pass,0.01,0.05,slug stream terisi
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.921175+00:00,dim_weather,__dataset__,error,171,60,0.350877,0.350877,0.350877,blocked,0.01,0.05,ringkasan dataset (gate default: severity error)
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.921175+00:00,dim_weather,adm4_in_dim_camera,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,adm4 ada di dim_camera
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.921175+00:00,dim_weather,adm4_not_null,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,adm4 wajib
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.921175+00:00,dim_weather,humidity_range,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,hu 0..100
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.921175+00:00,dim_weather,local_datetime_not_null,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,local_datetime wajib
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.921175+00:00,dim_weather,precip_non_negative,error,171,60,0.350877,0.350877,0.350877,fail,0.01,0.05,tp >= 0
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.921175+00:00,dim_weather,temp_range,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,t -10..50
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:26.921175+00:00,dim_weather,weather_unique,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,unik per adm4+local_datetime
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:27.172251+00:00,dim_calendar,__dataset__,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:27.172251+00:00,dim_calendar,date_not_null,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,date wajib
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:27.172251+00:00,dim_calendar,date_unique,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,date unik
+07e289c3-b223-4ea8-ac6b-3da4dd1ff639,2026-12-22T05:14:27.172251+00:00,dim_calendar,holiday_type_not_null,warn,55,0,0.0,0.0,0.0,pass,0.01,0.05,holiday_type terisi
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.398679+00:00,dim_camera,__dataset__,error,157,0,0.0,0.0,0.127389,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.398679+00:00,dim_camera,active_camera_has_adm4,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,kamera aktif wajib punya adm4
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.398679+00:00,dim_camera,adm4_coverage,warn,157,20,0.127389,0.0,0.127389,fail,0.01,0.05,adm4 terisi untuk semua kamera
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.398679+00:00,dim_camera,camera_id_not_null,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,camera_id wajib
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.398679+00:00,dim_camera,camera_id_unique,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,camera_id unik
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.398679+00:00,dim_camera,coord_range,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,"lat -90..90, lon -180..180"
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.398679+00:00,dim_camera,stream_slug_not_null,warn,157,0,0.0,0.0,0.0,pass,0.01,0.05,slug stream terisi
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,__dataset__,error,171,0,0.0,0.0,0.350877,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,adm4_in_dim_camera,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,adm4 ada di dim_camera
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,adm4_not_null,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,adm4 wajib
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,humidity_range,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,hu 0..100
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,local_datetime_not_null,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,local_datetime wajib
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,precip_available,warn,171,60,0.350877,0.0,0.350877,fail,0.01,0.05,BMKG tidak menyediakan tp
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,precip_non_negative,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,tp terisi harus >= 0
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,temp_range,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,t -10..50
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:10.720061+00:00,dim_weather,weather_unique,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,unik per adm4+local_datetime
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:11.011650+00:00,dim_calendar,__dataset__,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:11.011650+00:00,dim_calendar,date_not_null,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,date wajib
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:11.011650+00:00,dim_calendar,date_unique,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,date unik
+5d1b15ce-d67e-49d0-a631-e7889e99adc5,2026-12-22T05:18:11.011650+00:00,dim_calendar,holiday_type_not_null,warn,55,0,0.0,0.0,0.0,pass,0.01,0.05,holiday_type terisi
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.205360+00:00,dim_camera,__dataset__,error,157,0,0.0,0.0,0.127389,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.205360+00:00,dim_camera,active_camera_has_adm4,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,kamera aktif wajib punya adm4
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.205360+00:00,dim_camera,adm4_coverage,warn,157,20,0.127389,0.0,0.127389,fail,0.01,0.05,adm4 terisi untuk semua kamera
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.205360+00:00,dim_camera,camera_id_not_null,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,camera_id wajib
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.205360+00:00,dim_camera,camera_id_unique,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,camera_id unik
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.205360+00:00,dim_camera,coord_range,error,157,0,0.0,0.0,0.0,pass,0.01,0.05,"lat -90..90, lon -180..180"
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.205360+00:00,dim_camera,stream_slug_not_null,warn,157,0,0.0,0.0,0.0,pass,0.01,0.05,slug stream terisi
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,__dataset__,error,171,0,0.0,0.0,0.350877,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,adm4_in_dim_camera,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,adm4 ada di dim_camera
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,adm4_not_null,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,adm4 wajib
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,humidity_range,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,hu 0..100
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,local_datetime_not_null,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,local_datetime wajib
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,precip_available,warn,171,60,0.350877,0.0,0.350877,fail,0.01,0.05,BMKG tidak menyediakan tp
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,precip_non_negative,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,tp terisi harus >= 0
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,temp_range,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,t -10..50
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:24.856953+00:00,dim_weather,weather_unique,error,171,0,0.0,0.0,0.0,pass,0.01,0.05,unik per adm4+local_datetime
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:25.198385+00:00,dim_calendar,__dataset__,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,ringkasan dataset (gate default: severity error)
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:25.198385+00:00,dim_calendar,date_not_null,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,date wajib
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:25.198385+00:00,dim_calendar,date_unique,error,55,0,0.0,0.0,0.0,pass,0.01,0.05,date unik
+e10fda77-cb25-4efe-82d4-91226befd2a0,2026-12-22T05:23:25.198385+00:00,dim_calendar,holiday_type_not_null,warn,55,0,0.0,0.0,0.0,pass,0.01,0.05,holiday_type terisi

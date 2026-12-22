@@ -7,6 +7,17 @@ deployments:
     work_pool:
       name: default
       job_variables: {}
+  - name: batch-hourly
+    description: "B3-B6: ingest → dimensi → DQ, berhenti jika tahap sebelumnya gagal."
+    entrypoint: flows/batch_hourly.py:batch_hourly
+    concurrency_limit: 1
+    schedules:
+      - cron: "23 * * * *"
+        timezone: Asia/Jakarta
+        active: true
+    work_pool:
+      name: default
+      job_variables: {}
   - name: ingest-batch
     description: "B3: ingest registry, weather, calendar ke Bronze + manifest."
     entrypoint: flows/ingest_batch.py:ingest_batch

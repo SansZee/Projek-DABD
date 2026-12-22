@@ -1,0 +1,77 @@
+{
+  "run_id": "5d1b15ce-d67e-49d0-a631-e7889e99adc5",
+  "flow": "run_dq",
+  "status": "success",
+  "started_at": "2026-12-22T05:18:10.269433+00:00",
+  "ended_at": "2026-12-22T05:18:11.104249+00:00",
+  "rows_in": 383,
+  "rows_out": 100,
+  "inputs": [
+    {
+      "dataset": "silver/dim_camera",
+      "rows": 157
+    },
+    {
+      "dataset": "silver/dim_weather",
+      "rows": 171
+    },
+    {
+      "dataset": "silver/dim_calendar",
+      "rows": 55
+    }
+  ],
+  "outputs": [
+    {
+      "dataset": "silver/dq_report",
+      "rows": 20
+    },
+    {
+      "dataset": "silver/quarantine_dim_camera",
+      "rows": 20
+    },
+    {
+      "dataset": "silver/quarantine_dim_weather",
+      "rows": 60
+    }
+  ],
+  "params": {
+    "dimensions_only": true,
+    "include_warn": false,
+    "max_invalid_ratio": 0.05,
+    "checks": [
+      {
+        "dataset": "dim_camera",
+        "status": "pass",
+        "rows": 157,
+        "error_ratio": 0.0,
+        "all_ratio": 0.12738853503184713,
+        "quarantined": 20,
+        "failed_rules": [
+          "adm4_coverage"
+        ]
+      },
+      {
+        "dataset": "dim_weather",
+        "status": "pass",
+        "rows": 171,
+        "error_ratio": 0.0,
+        "all_ratio": 0.3508771929824561,
+        "quarantined": 60,
+        "failed_rules": [
+          "precip_available"
+        ]
+      },
+      {
+        "dataset": "dim_calendar",
+        "status": "pass",
+        "rows": 55,
+        "error_ratio": 0.0,
+        "all_ratio": 0.0,
+        "quarantined": 0,
+        "failed_rules": []
+      }
+    ]
+  },
+  "error": null,
+  "git_commit": "3bbf41c"
+}

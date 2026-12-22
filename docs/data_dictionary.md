@@ -1,33 +1,36 @@
 # Data Dictionary — Traffic Violation Mesh
 
-Dibuat: 2026-12-06. Sumber: `governance/catalog.yaml`, skema Delta di MinIO, dan `schema/*.avsc`.
+Dibuat: 2026-12-22. Sumber: `governance/catalog.yaml`, skema Delta di MinIO, dan `schema/*.avsc`.
 
-Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
+Status aktif mengacu pada bukti tim. Tabel yang tersedia dapat berbeda per laptop. Kolom tanpa tipe berasal dari katalog.
 
 ## Ringkasan dataset
 
 | Dataset | Layer | Status | Path | Grain | Refresh | Retensi | Klasifikasi | Owner |
 |---|---|---|---|---|---|---:|---|---|
-| `bronze_batch_registry` | bronze | active | `s3://traffic/bronze/batch/registry` | kamera (cctv_id) | harian | 90 hari | public | kayla |
-| `bronze_batch_weather` | bronze | active | `s3://traffic/bronze/batch/weather` | adm4 + slot 3 jam | per jam | 90 hari | public | kayla |
-| `bronze_batch_calendar` | bronze | active | `s3://traffic/bronze/batch/calendar` | tanggal | bulanan | 90 hari | public | kayla |
-| `silver_dim_camera` | silver | active | `s3://traffic/silver/dim_camera` | camera_id (JGJ-<cctv_id>) | harian (mengikuti ingest registry) | 365 hari | internal | kayla |
-| `silver_dim_weather` | silver | active | `s3://traffic/silver/dim_weather` | adm4 + local_datetime | per jam | 365 hari | internal | kayla |
-| `silver_dim_calendar` | silver | active | `s3://traffic/silver/dim_calendar` | tanggal | bulanan | 365 hari | internal | kayla |
+| `bronze_batch_registry` | bronze | active | `s3://traffic/bronze/batch/registry` | kamera (cctv_id) | batch-hourly setiap jam menit 23 WIB | 90 hari | public | kayla |
+| `bronze_batch_weather` | bronze | active | `s3://traffic/bronze/batch/weather` | adm4 + slot 3 jam | batch-hourly setiap jam menit 23 WIB | 90 hari | public | kayla |
+| `bronze_batch_calendar` | bronze | active | `s3://traffic/bronze/batch/calendar` | tanggal | batch-hourly setiap jam menit 23 WIB | 90 hari | public | kayla |
+| `silver_dim_camera` | silver | active | `s3://traffic/silver/dim_camera` | camera_id (JGJ-<cctv_id>) | batch-hourly setiap jam menit 23 WIB | 365 hari | internal | kayla |
+| `silver_dim_weather` | silver | active | `s3://traffic/silver/dim_weather` | adm4 + local_datetime | batch-hourly setiap jam menit 23 WIB | 365 hari | internal | kayla |
+| `silver_dim_calendar` | silver | active | `s3://traffic/silver/dim_calendar` | tanggal | batch-hourly setiap jam menit 23 WIB | 365 hari | internal | kayla |
 | `silver_dq_report` | silver | active | `s3://traffic/silver/dq_report` | run_id + dataset + rule | setiap run DQ | 365 hari | internal | kayla |
 | `silver_quarantine` | silver | active | `s3://traffic/silver/quarantine_*` | natural key + aturan | setiap run DQ | 90 hari | internal | kayla |
 | `ops_pipeline_runs` | ops | active | `s3://traffic/ops/pipeline_runs` | run_id | setiap flow run | 365 hari | internal | kayla |
+| `ops_api_audit` | ops | active | `postgres://traffic/ops.api_audit` | satu request API per request_id | setiap request API | 365 hari | internal | iim |
 | `ops_lineage` | ops | active | `s3://traffic/ops/lineage` | run_id | setiap flow run | 365 hari | internal | kayla |
-| `bronze_stream` | bronze | planned | `s3://traffic/bronze/stream` | topic + partition + offset | streaming | 30 hari | internal | kesan |
-| `silver_violation` | silver | planned | `s3://traffic/silver/traffic.violation.v1` | event_id | streaming | 90 hari | internal | kesan |
+| `bronze_stream` | bronze | active | `s3://traffic/bronze` | topic + partition + offset | streaming | 30 hari | internal | kesan |
+| `silver_violation` | silver | active | `s3://traffic/silver/traffic.violation.v1` | event_id | streaming | 90 hari | internal | kesan |
 | `silver_vehicle_seen` | silver | active | `s3://traffic/silver/traffic.vehicle_seen.v1` | event_id | streaming | 90 hari | internal | kesan |
-| `gold_fact_violation` | gold | active | `s3://traffic/gold/fact_violation` | event_id | per run Gold | 365 hari | internal | kesan |
-| `gold_fact_vehicle_pass` | gold | active | `s3://traffic/gold/fact_vehicle_pass` | event_id | per run Gold | 365 hari | internal | kesan |
-| `gold_agg_traffic_15m` | gold | active | `s3://traffic/gold/agg_traffic_15m` | camera_id + window_start | per run Gold | 365 hari | internal | kesan |
-| `gold_agg_violation_hourly` | gold | active | `s3://traffic/gold/agg_violation_hourly` | camera_id + hour_start + rule + kind | per run Gold | 365 hari | internal | kesan |
-| `gold_features_camera_hourly` | gold | active | `s3://traffic/gold/features_camera_hourly` | camera_id + hour_start | per run Gold | 365 hari | internal | bagus |
-| `gold_prediction` | gold | planned | `s3://traffic/gold/prediction` | camera_id + hour_start + model_version | per jam | 180 hari | internal | bagus |
-| `postgres_mart` | serving | active | `postgres://traffic/mart_*` | bervariasi per mart | 15 menit | 365 hari untuk mart traffic/violation/daily; 180 hari untuk mart_predictions; mart_freshness adalah state terbaru | internal | iim |
+| `gold_fact_violation` | gold | active | `s3://traffic/gold/fact_violation` | event_id | setiap refresh Spark Gold | 365 hari | internal | kesan |
+| `gold_fact_vehicle_pass` | gold | active | `s3://traffic/gold/fact_vehicle_pass` | event_id | setiap refresh Spark Gold | 365 hari | internal | kesan |
+| `gold_agg_traffic_15m` | gold | active | `s3://traffic/gold/agg_traffic_15m` | camera_id + window_start | setiap refresh Spark Gold | 365 hari | internal | kesan |
+| `gold_agg_violation_hourly` | gold | active | `s3://traffic/gold/agg_violation_hourly` | camera_id + hour_start + rule + kind | setiap refresh Spark Gold | 365 hari | internal | kesan |
+| `gold_features_camera_hourly` | gold | active | `s3://traffic/gold/features_camera_hourly` | camera_id + hour_start | setiap refresh Spark Gold | 365 hari | internal | bagus |
+| `gold_ml_features_camera_hourly` | gold | active | `s3://traffic/gold/ml_features_camera_hourly` | camera_id + hour_start | per jam pada menit 02 | 365 hari | internal | bagus |
+| `gold_prediction` | gold | active | `s3://traffic/gold/prediction` | camera_id + hour_start + model_version | per jam | 180 hari | internal | bagus |
+| `postgres_mart` | serving | active | `postgres://traffic/mart.mart_*` | bervariasi per mart | per publish mart, prediksi dari batch inference | 365 hari untuk mart traffic/violation/daily; 180 hari untuk mart_predictions; mart_freshness adalah state terbaru | internal | iim |
+| `ops_alerts` | ops | active | `postgres://traffic/ops.alerts` | fingerprint + status + starts_at | setiap notifikasi | 365 hari | internal | iim |
 
 ## Dataset aktif
 
@@ -35,7 +38,7 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 
 - Path: `s3://traffic/bronze/batch/registry`
 - Format: json + manifest · Grain: kamera (cctv_id) · Owner: kayla
-- Refresh: harian · Retensi: 90 hari · Klasifikasi: public
+- Refresh: batch-hourly setiap jam menit 23 WIB · Retensi: 90 hari · Klasifikasi: public
 - Lisensi: data publik Pemkot Yogyakarta (ATCS)
 - Aturan DQ: `cctv_id unik`, `cctv_link wajib`
 
@@ -52,7 +55,7 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 
 - Path: `s3://traffic/bronze/batch/weather`
 - Format: json + manifest · Grain: adm4 + slot 3 jam · Owner: kayla
-- Refresh: per jam · Retensi: 90 hari · Klasifikasi: public
+- Refresh: batch-hourly setiap jam menit 23 WIB · Retensi: 90 hari · Klasifikasi: public
 - Lisensi: data publik BMKG
 - Aturan DQ: `adm4 wajib`, `slot 3 jam`
 
@@ -69,8 +72,8 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 
 - Path: `s3://traffic/bronze/batch/calendar`
 - Format: json + manifest · Grain: tanggal · Owner: kayla
-- Refresh: bulanan · Retensi: 90 hari · Klasifikasi: public
-- Lisensi: GPL-3.0 (guangrei/APIHariLibur_V2); otoritatif SKB 3 Menteri
+- Refresh: batch-hourly setiap jam menit 23 WIB · Retensi: 90 hari · Klasifikasi: public
+- Lisensi: GPL-3.0 untuk kode APIHariLibur_V2, izin distribusi data perlu dikonfirmasi
 - Aturan DQ: `tanggal valid`, `key info diabaikan`
 
 | Field | Tipe | Nullable | Keterangan |
@@ -85,7 +88,7 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 
 - Path: `s3://traffic/silver/dim_camera`
 - Format: delta · Grain: camera_id (JGJ-<cctv_id>) · Owner: kayla
-- Refresh: harian (mengikuti ingest registry) · Retensi: 365 hari · Klasifikasi: internal
+- Refresh: batch-hourly setiap jam menit 23 WIB · Retensi: 365 hari · Klasifikasi: internal
 - Lisensi: turunan data publik ATCS
 - Aturan DQ: `camera_id_not_null`, `camera_id_unique`, `coord_range`, `active_camera_has_adm4`, `adm4_coverage`
 
@@ -112,9 +115,9 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 
 - Path: `s3://traffic/silver/dim_weather`
 - Format: delta · Grain: adm4 + local_datetime · Owner: kayla
-- Refresh: per jam · Retensi: 365 hari · Klasifikasi: internal
+- Refresh: batch-hourly setiap jam menit 23 WIB · Retensi: 365 hari · Klasifikasi: internal
 - Lisensi: turunan data publik BMKG
-- Aturan DQ: `weather_unique`, `humidity_range`, `precip_non_negative`, `temp_range`, `adm4_in_dim_camera`
+- Aturan DQ: `weather_unique`, `humidity_range`, `precip_non_negative`, `precip_available`, `temp_range`, `adm4_in_dim_camera`
 
 | Field | Tipe | Nullable | Keterangan |
 |---|---|---|---|
@@ -126,7 +129,7 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 | `local_datetime` | `timestamp_ntz` | ya | Waktu lokal slot prakiraan (Asia/Jakarta) |
 | `utc_datetime` | `timestamp_ntz` | ya | Waktu UTC slot prakiraan |
 | `t` | `double` | ya | Suhu udara (C) |
-| `tp` | `double` | ya | Presipitasi (mm) |
+| `tp` | `double` | ya | Presipitasi (mm), NULL bila BMKG tidak menyediakan |
 | `hu` | `double` | ya | Kelembapan relatif (%) |
 | `ws` | `double` | ya | Kecepatan angin |
 | `wd` | `string` | ya | Arah angin (mata angin) |
@@ -139,8 +142,8 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 
 - Path: `s3://traffic/silver/dim_calendar`
 - Format: delta · Grain: tanggal · Owner: kayla
-- Refresh: bulanan · Retensi: 365 hari · Klasifikasi: internal
-- Lisensi: turunan GPL-3.0 + SKB 3 Menteri
+- Refresh: batch-hourly setiap jam menit 23 WIB · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: mengikuti izin data kalender sumber
 - Aturan DQ: `date_not_null`, `date_unique`, `holiday_type_not_null`
 
 | Field | Tipe | Nullable | Keterangan |
@@ -209,11 +212,31 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 | `ended_at` | `string` | ya | Waktu selesai run (UTC) |
 | `rows_in` | `long` | ya | Jumlah baris/objek masukan |
 | `rows_out` | `long` | ya | Jumlah baris/objek keluaran |
-| `error` | `void` | ya | Pesan error jika run gagal |
+| `error` | `string` | ya | Pesan error jika run gagal |
 | `git_commit` | `string` | ya | Commit git saat run |
 | `inputs` | `string` | ya | JSON daftar input (dataset + batch_id/partition) |
 | `outputs` | `string` | ya | JSON daftar output (dataset + rows/version) |
 | `params` | `string` | ya | JSON parameter flow |
+
+### `ops_api_audit`
+
+- Path: `postgres://traffic/ops.api_audit`
+- Format: postgres · Grain: satu request API per request_id · Owner: iim
+- Refresh: setiap request API · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: —
+- Aturan DQ: `request_id_unik`, `actor_role_valid`, `status_code_http`
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `audit_id` | — | — | Lihat manifest/payload |
+| `ts` | — | — | Lihat manifest/payload |
+| `actor` | — | — | Lihat manifest/payload |
+| `actor_role` | — | — | Lihat manifest/payload |
+| `method` | — | — | Lihat manifest/payload |
+| `path` | — | — | Lihat manifest/payload |
+| `status_code` | — | — | Lihat manifest/payload |
+| `request_id` | — | — | Lihat manifest/payload |
+| `detail` | — | — | Lihat manifest/payload |
 
 ### `ops_lineage`
 
@@ -230,6 +253,322 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 | `params` | — | — | JSON parameter flow |
 | `git_commit` | — | — | Commit git saat run |
 
+### `bronze_stream`
+
+- Path: `s3://traffic/bronze`
+- Format: delta · Grain: topic + partition + offset · Owner: kesan
+- Refresh: streaming · Retensi: 30 hari · Klasifikasi: internal
+- Lisensi: —
+- Catatan: Delta di root bronze. Jangan VACUUM selama snapshot batch masih berbagi prefix.
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `kafka_key` | — | — | Lihat manifest/payload |
+| `value` | — | — | Lihat manifest/payload |
+| `topic` | — | — | Lihat manifest/payload |
+| `partition` | — | — | Partisi logis (mis. `adm4=...`) |
+| `offset` | — | — | Posisi pesan dalam partisi Kafka |
+| `kafka_ts` | — | — | Lihat manifest/payload |
+| `ingest_ts` | — | — | Waktu penulisan ke Bronze |
+
+### `silver_violation`
+
+- Path: `s3://traffic/silver/traffic.violation.v1`
+- Format: delta · Grain: event_id · Owner: kesan
+- Refresh: streaming · Retensi: 90 hari · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `schema_version` | — | — | Versi skema Avro |
+| `event_id` | — | — | ID unik event; violation = `camera/track/kind/started_ts` |
+| `session_id` | — | — | epoch ms saat worker edge mulai (unik antar restart) |
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `zone_id` | — | — | Zona yang memicu aturan |
+| `rule` | — | — | Nama aturan DQ (`__dataset__` = ringkasan) atau aturan yang terpicu di stream |
+| `kind` | — | — | `stopped` atau `parked` |
+| `vehicle_class` | — | — | Kelas kendaraan COCO (car/motorcycle/truck/bus/person) |
+| `track_id` | — | — | ID track ByteTrack (unik per sesi kamera) |
+| `event_ts` | — | — | Waktu event (epoch ms) |
+| `started_ts` | — | — | Awal episode berhenti (epoch ms) |
+| `duration_s` | — | — | Durasi episode (detik) |
+| `inside_ratio` | — | — | Fraksi bbox di dalam poligon |
+| `flow_ratio` | — | — | Fraksi frame dengan arus di sekitar |
+| `anchor_x` | — | — | Titik tumpu X (0-1) |
+| `anchor_y` | — | — | Titik tumpu Y (0-1) |
+| `label` | — | — | Selalu `indikasi` |
+| `topic` | — | — | Lihat manifest/payload |
+| `partition` | — | — | Partisi logis (mis. `adm4=...`) |
+| `offset` | — | — | Posisi pesan dalam partisi Kafka |
+| `kafka_ts` | — | — | Lihat manifest/payload |
+| `ingest_ts` | — | — | Waktu penulisan ke Bronze |
+| `event_time` | — | — | Timestamp event pada kamera |
+
+### `silver_vehicle_seen`
+
+- Path: `s3://traffic/silver/traffic.vehicle_seen.v1`
+- Format: delta · Grain: event_id · Owner: kesan
+- Refresh: streaming · Retensi: 90 hari · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `schema_version` | — | — | Versi skema Avro |
+| `event_id` | — | — | ID unik event; violation = `camera/track/kind/started_ts` |
+| `session_id` | — | — | epoch ms saat worker edge mulai (unik antar restart) |
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `track_id` | — | — | ID track ByteTrack (unik per sesi kamera) |
+| `vehicle_class` | — | — | Kelas kendaraan COCO (car/motorcycle/truck/bus/person) |
+| `first_seen_ts` | — | — | Kemunculan pertama track (epoch ms) |
+| `last_seen_ts` | — | — | Kemunculan terakhir track (epoch ms) |
+| `frames` | — | — | Jumlah frame track terlihat |
+| `conf_max` | — | — | Confidence maksimum deteksi |
+| `anchor_x` | — | — | Titik tumpu X (0-1) |
+| `anchor_y` | — | — | Titik tumpu Y (0-1) |
+| `model_version` | — | — | Model deteksi pada event atau versi model prediksi pada Gold |
+| `topic` | — | — | Lihat manifest/payload |
+| `partition` | — | — | Partisi logis (mis. `adm4=...`) |
+| `offset` | — | — | Posisi pesan dalam partisi Kafka |
+| `kafka_ts` | — | — | Lihat manifest/payload |
+| `ingest_ts` | — | — | Waktu penulisan ke Bronze |
+| `event_time` | — | — | Timestamp event pada kamera |
+
+### `gold_fact_violation`
+
+- Path: `s3://traffic/gold/fact_violation`
+- Format: delta · Grain: event_id · Owner: kesan
+- Refresh: setiap refresh Spark Gold · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `schema_version` | — | — | Versi skema Avro |
+| `event_id` | — | — | ID unik event; violation = `camera/track/kind/started_ts` |
+| `session_id` | — | — | epoch ms saat worker edge mulai (unik antar restart) |
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `zone_id` | — | — | Zona yang memicu aturan |
+| `rule` | — | — | Nama aturan DQ (`__dataset__` = ringkasan) atau aturan yang terpicu di stream |
+| `kind` | — | — | `stopped` atau `parked` |
+| `vehicle_class` | — | — | Kelas kendaraan COCO (car/motorcycle/truck/bus/person) |
+| `track_id` | — | — | ID track ByteTrack (unik per sesi kamera) |
+| `event_ts` | — | — | Waktu event (epoch ms) |
+| `started_ts` | — | — | Awal episode berhenti (epoch ms) |
+| `duration_s` | — | — | Durasi episode (detik) |
+| `inside_ratio` | — | — | Fraksi bbox di dalam poligon |
+| `flow_ratio` | — | — | Fraksi frame dengan arus di sekitar |
+| `anchor_x` | — | — | Titik tumpu X (0-1) |
+| `anchor_y` | — | — | Titik tumpu Y (0-1) |
+| `label` | — | — | Selalu `indikasi` |
+| `topic` | — | — | Lihat manifest/payload |
+| `partition` | — | — | Partisi logis (mis. `adm4=...`) |
+| `offset` | — | — | Posisi pesan dalam partisi Kafka |
+| `kafka_ts` | — | — | Lihat manifest/payload |
+| `ingest_ts` | — | — | Waktu penulisan ke Bronze |
+| `event_time` | — | — | Timestamp event pada kamera |
+| `cctv_title` | — | — | Nama/lokasi kamera |
+| `camera_adm4` | — | — | Lihat manifest/payload |
+| `latitude` | — | — | Koordinat lintang |
+| `longitude` | — | — | Koordinat bujur |
+| `kecamatan_nama` | — | — | Nama kecamatan |
+| `event_date` | — | — | Lihat manifest/payload |
+| `hour_start` | — | — | Awal jam observasi atau target prediksi |
+
+### `gold_fact_vehicle_pass`
+
+- Path: `s3://traffic/gold/fact_vehicle_pass`
+- Format: delta · Grain: event_id · Owner: kesan
+- Refresh: setiap refresh Spark Gold · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `schema_version` | — | — | Versi skema Avro |
+| `event_id` | — | — | ID unik event; violation = `camera/track/kind/started_ts` |
+| `session_id` | — | — | epoch ms saat worker edge mulai (unik antar restart) |
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `track_id` | — | — | ID track ByteTrack (unik per sesi kamera) |
+| `vehicle_class` | — | — | Kelas kendaraan COCO (car/motorcycle/truck/bus/person) |
+| `first_seen_ts` | — | — | Kemunculan pertama track (epoch ms) |
+| `last_seen_ts` | — | — | Kemunculan terakhir track (epoch ms) |
+| `frames` | — | — | Jumlah frame track terlihat |
+| `conf_max` | — | — | Confidence maksimum deteksi |
+| `anchor_x` | — | — | Titik tumpu X (0-1) |
+| `anchor_y` | — | — | Titik tumpu Y (0-1) |
+| `model_version` | — | — | Model deteksi pada event atau versi model prediksi pada Gold |
+| `topic` | — | — | Lihat manifest/payload |
+| `partition` | — | — | Partisi logis (mis. `adm4=...`) |
+| `offset` | — | — | Posisi pesan dalam partisi Kafka |
+| `kafka_ts` | — | — | Lihat manifest/payload |
+| `ingest_ts` | — | — | Waktu penulisan ke Bronze |
+| `event_time` | — | — | Timestamp event pada kamera |
+| `cctv_title` | — | — | Nama/lokasi kamera |
+| `camera_adm4` | — | — | Lihat manifest/payload |
+| `latitude` | — | — | Koordinat lintang |
+| `longitude` | — | — | Koordinat bujur |
+| `kecamatan_nama` | — | — | Nama kecamatan |
+| `event_date` | — | — | Lihat manifest/payload |
+| `hour_start` | — | — | Awal jam observasi atau target prediksi |
+
+### `gold_agg_traffic_15m`
+
+- Path: `s3://traffic/gold/agg_traffic_15m`
+- Format: delta · Grain: camera_id + window_start · Owner: kesan
+- Refresh: setiap refresh Spark Gold · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `cctv_title` | — | — | Nama/lokasi kamera |
+| `camera_adm4` | — | — | Lihat manifest/payload |
+| `latitude` | — | — | Koordinat lintang |
+| `longitude` | — | — | Koordinat bujur |
+| `kecamatan_nama` | — | — | Nama kecamatan |
+| `window_start` | — | — | Lihat manifest/payload |
+| `window_end` | — | — | Lihat manifest/payload |
+| `vehicle_count` | — | — | Jumlah event kendaraan unik |
+| `car_count` | — | — | Lihat manifest/payload |
+| `motorcycle_count` | — | — | Lihat manifest/payload |
+| `bicycle_count` | — | — | Lihat manifest/payload |
+| `bus_count` | — | — | Lihat manifest/payload |
+| `truck_count` | — | — | Lihat manifest/payload |
+
+### `gold_agg_violation_hourly`
+
+- Path: `s3://traffic/gold/agg_violation_hourly`
+- Format: delta · Grain: camera_id + hour_start + rule + kind · Owner: kesan
+- Refresh: setiap refresh Spark Gold · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `hour_start` | — | — | Awal jam observasi atau target prediksi |
+| `rule` | — | — | Nama aturan DQ (`__dataset__` = ringkasan) atau aturan yang terpicu di stream |
+| `kind` | — | — | `stopped` atau `parked` |
+| `violation_count` | — | — | Jumlah indikasi pelanggaran |
+
+### `gold_features_camera_hourly`
+
+- Path: `s3://traffic/gold/features_camera_hourly`
+- Format: delta · Grain: camera_id + hour_start · Owner: bagus
+- Refresh: setiap refresh Spark Gold · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `cctv_title` | — | — | Nama/lokasi kamera |
+| `camera_adm4` | — | — | Lihat manifest/payload |
+| `latitude` | — | — | Koordinat lintang |
+| `longitude` | — | — | Koordinat bujur |
+| `kecamatan_nama` | — | — | Nama kecamatan |
+| `vehicle_count` | — | — | Jumlah event kendaraan unik |
+| `car_count` | — | — | Lihat manifest/payload |
+| `motorcycle_count` | — | — | Lihat manifest/payload |
+| `bicycle_count` | — | — | Lihat manifest/payload |
+| `bus_count` | — | — | Lihat manifest/payload |
+| `truck_count` | — | — | Lihat manifest/payload |
+| `hour_start` | — | — | Awal jam observasi atau target prediksi |
+| `violation_count` | — | — | Jumlah indikasi pelanggaran |
+| `temperature_c` | — | — | Lihat manifest/payload |
+| `precipitation_mm` | — | — | Lihat manifest/payload |
+| `humidity_pct` | — | — | Lihat manifest/payload |
+| `wind_speed` | — | — | Lihat manifest/payload |
+| `weather_desc` | — | — | Deskripsi cuaca BMKG |
+| `is_holiday` | — | — | True untuk libur nasional/cuti bersama |
+| `weather_missing` | — | — | True bila tidak ada prakiraan dalam jendela tiga jam |
+
+### `gold_ml_features_camera_hourly`
+
+- Path: `s3://traffic/gold/ml_features_camera_hourly`
+- Format: delta · Grain: camera_id + hour_start · Owner: bagus
+- Refresh: per jam pada menit 02 · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: —
+- Catatan: Bukti 21 Des memakai Delta lokal platform/runs/delta. Lokasi S3 adalah target deployment ML.
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `hour_start` | — | — | Awal jam observasi atau target prediksi |
+| `vehicle_count` | — | — | Jumlah event kendaraan unik |
+| `violation_count` | — | — | Jumlah indikasi pelanggaran |
+| `hour_of_day` | — | — | Lihat manifest/payload |
+| `day_of_week` | — | — | Lihat manifest/payload |
+| `is_weekend` | — | — | Lihat manifest/payload |
+| `is_holiday` | — | — | True untuk libur nasional/cuti bersama |
+| `weather_temp_c` | — | — | Lihat manifest/payload |
+| `weather_precip_mm` | — | — | Lihat manifest/payload |
+| `weather_humidity_pct` | — | — | Lihat manifest/payload |
+| `weather_wind_ms` | — | — | Lihat manifest/payload |
+| `lag_1h_vehicle_count` | — | — | Lihat manifest/payload |
+| `lag_3h_vehicle_count` | — | — | Lihat manifest/payload |
+| `lag_24h_vehicle_count` | — | — | Lihat manifest/payload |
+| `rolling_mean_3h_vehicle_count` | — | — | Lihat manifest/payload |
+| `prev_hour_violation_rate` | — | — | Lihat manifest/payload |
+| `target_next_hour_vehicle_count` | — | — | Lihat manifest/payload |
+| `feature_updated_at` | — | — | Lihat manifest/payload |
+
+### `gold_prediction`
+
+- Path: `s3://traffic/gold/prediction`
+- Format: delta · Grain: camera_id + hour_start + model_version · Owner: bagus
+- Refresh: per jam · Retensi: 180 hari · Klasifikasi: internal
+- Lisensi: —
+- Catatan: Bukti 21 Des memakai Delta lokal platform/runs/delta. Lokasi S3 adalah target deployment ML.
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `camera_id` | — | — | ID kamera; batch = `JGJ-<cctv_id>`, stream = key Kafka |
+| `hour_start` | — | — | Awal jam observasi atau target prediksi |
+| `input_record_id` | — | — | Kunci kamera dan waktu untuk menghubungkan prediksi ke fitur |
+| `model_version` | — | — | Model deteksi pada event atau versi model prediksi pada Gold |
+| `predicted_at` | — | — | Lihat manifest/payload |
+| `predicted_count` | — | — | Perkiraan jumlah kendaraan satu jam ke depan |
+| `status` | — | — | Status aturan/ringkasan: pass/fail/degraded/blocked |
+| `reason` | — | — | Lihat manifest/payload |
+
+### `postgres_mart`
+
+- Path: `postgres://traffic/mart.mart_*`
+- Format: postgres · Grain: bervariasi per mart · Owner: iim
+- Refresh: per publish mart, prediksi dari batch inference · Retensi: 365 hari untuk mart traffic/violation/daily; 180 hari untuk mart_predictions; mart_freshness adalah state terbaru · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `mart_traffic_hourly` | — | — | Lihat manifest/payload |
+| `mart_violation_hourly` | — | — | Lihat manifest/payload |
+| `mart_camera_daily` | — | — | Lihat manifest/payload |
+| `mart_predictions` | — | — | Lihat manifest/payload |
+| `mart_freshness` | — | — | Lihat manifest/payload |
+
+### `ops_alerts`
+
+- Path: `postgres://traffic/ops.alerts`
+- Format: postgres · Grain: fingerprint + status + starts_at · Owner: iim
+- Refresh: setiap notifikasi · Retensi: 365 hari · Klasifikasi: internal
+- Lisensi: —
+
+| Field | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `event_id` | — | — | ID unik event; violation = `camera/track/kind/started_ts` |
+| `fingerprint` | — | — | Lihat manifest/payload |
+| `alertname` | — | — | Lihat manifest/payload |
+| `status` | — | — | Status aturan/ringkasan: pass/fail/degraded/blocked |
+| `severity` | — | — | `error` (menghitung gate) atau `warn` |
+| `starts_at` | — | — | Lihat manifest/payload |
+| `ends_at` | — | — | Lihat manifest/payload |
+| `received_at` | — | — | Lihat manifest/payload |
+| `labels` | — | — | Lihat manifest/payload |
+| `annotations` | — | — | Lihat manifest/payload |
+
+## Dataset terencana
+
+| Dataset | Layer | Owner | Path | Grain | Catatan |
+|---|---|---|---|---|---|
+| — | — | — | — | — | Tidak ada dataset terencana |
+
 ## Gold A6
 
 | Dataset | Grain / key | Field utama | Catatan |
@@ -239,16 +578,6 @@ Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.
 | `agg_traffic_15m` | `camera_id` + `window_start` | total kendaraan dan hitungan per kelas | Grain 15 menit |
 | `agg_violation_hourly` | `camera_id` + `hour_start` + `rule` + `kind` | `violation_count` | Grain per jam |
 | `features_camera_hourly` | `camera_id` + `hour_start` | hitungan kendaraan/pelanggaran, rate, kamera/adm4, cuaca, hari libur, `weather_missing` | Cuaca slot terbaru ≤3 jam; replay lama tanpa forecast menghasilkan `weather_missing=true` |
-
-## Dataset terencana
-
-| Dataset | Layer | Owner | Path | Grain | Catatan |
-|---|---|---|---|---|---|
-| `bronze_stream` | bronze | kesan | `s3://traffic/bronze/stream` | topic + partition + offset | path final masih dibahas; saat ini kode A4 menulis ke s3a://traffic/bronze |
-| `silver_violation` | silver | kesan | `s3://traffic/silver/traffic.violation.v1` | event_id | — |
-| `silver_vehicle_seen` | silver | kesan | `s3://traffic/silver/traffic.vehicle_seen.v1` | event_id | — |
-| `gold_prediction` | gold | bagus | `s3://traffic/gold/prediction` | camera_id + hour_start + model_version | — |
-| `postgres_mart` | serving | iim | `postgres://traffic/mart_*` | bervariasi per mart | — |
 
 ## Skema stream (Avro)
 
@@ -272,7 +601,7 @@ Record: `id.dabd.traffic.VehicleSeen`
 | `conf_max` | `double` | Confidence maksimum deteksi |
 | `anchor_x` | `double` | Titik tumpu X (0-1) |
 | `anchor_y` | `double` | Titik tumpu Y (0-1) |
-| `model_version` | `string` | Nama file model YOLO |
+| `model_version` | `string` | Model deteksi pada event atau versi model prediksi pada Gold |
 
 ### `violation.avsc`
 

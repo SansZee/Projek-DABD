@@ -1,5 +1,18 @@
 # Evidence Index
 
+## Bukti terbaru jalur B, 22 Desember 2026
+
+[Ringkasan B1–B9, batasan dan cara mengulang](kayla-batch.md)
+
+| TBP | Bukti hasil |
+|---|---|
+| F-02, F-03 | [Run Prefect otomatis dan manual](../platform/evidence/b6/prefect-20261222.json), [snapshot saat rerun](../lineage/11bbe982-9920-4f2c-bbf7-38b9538a7ba0.json), [dimensi v14](../lineage/6c65edd8-f314-4b36-a260-e0ce0b0b4a5d.json) |
+| F-08, F-09 | [CSV per aturan](../platform/evidence/b6/dq-20261222.csv), [run DQ](../lineage/e10fda77-cb25-4efe-82d4-91226befd2a0.json), [katalog](../governance/catalog.yaml) |
+| F-17 | [Verifikasi MinIO](../platform/evidence/b8/restore-20261222T052342Z.json), [verifikasi PostgreSQL](../platform/evidence/b8/postgres-20261222T052343Z-cf5da2b415.json) |
+| F-18, F-19 | [Suite platform](../platform/evidence/f18/coverage-20261222-kayla.txt), [benchmark transformasi](bench/batch.csv) |
+
+## Arsip dan bukti lintas tim
+
 Indeks bukti per requirement (F-01..F-20). Satu baris per tugas yang selesai.
 Format: requirement, tugas, bukti, lokasi, cara mengulang.
 

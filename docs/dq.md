@@ -37,7 +37,8 @@ Dataset yang tidak ada dilaporkan `missing`, bukan `pass`, supaya tidak ada klai
 | `local_datetime_not_null` | error | waktu lokal wajib |
 | `weather_unique` | error | unik per (`adm4`, `local_datetime`) |
 | `humidity_range` | error | `hu` 0..100 |
-| `precip_non_negative` | error | `tp` >= 0 |
+| `precip_non_negative` | error | Curah hujan terisi harus bernilai >= 0 |
+| `precip_available` | warn | Curah hujan tanpa nilai dipertahankan sebagai NULL |
 | `temp_range` | error | `t` -10..50 |
 | `adm4_in_dim_camera` | error | `adm4` ada di `dim_camera` |
 
@@ -126,8 +127,13 @@ Replay penuh Kafka nyata ke bucket `traffic-local` (tanpa menyentuh kanonik):
 Bukti: `platform/evidence/local/`. Label `[LOCAL]` wajib dipertahankan sampai
 dijalankan pada Silver/Gold kanonik.
 
-## Batasan
+## Batasan pengujian terdahulu
 
 - Hasil `[LOCAL]` berasal dari replay Kafka ke `traffic-local`, bukan Silver/Gold kanonik.
 - `dq_report` disimpan di Delta. Publikasi ke Postgres untuk `/api/v1/quality`
   diserahkan ke D (IIM) setelah mart tersedia.
+
+
+## Penerapan 22 Desember 2026
+
+Lihat [hasil per aturan](../platform/evidence/b6/dq-20261222.csv) dan [bukti batch](kayla-batch.md). Gate Prefect memakai hasil run saat ini. Jalur live menerapkan ambang nol error sebelum Gold dan sebelum mart. CLI `dq-run` hanya membuat laporan. CLI `dq-gate` memeriksa ringkasan terbaru untuk diagnosis manual.

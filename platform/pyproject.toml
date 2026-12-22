@@ -66,3 +66,4 @@ packages = ["src/traffic_platform"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = [".", "src"]

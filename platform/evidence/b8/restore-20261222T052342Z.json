@@ -1,0 +1,14 @@
+{
+  "restored_at": "2026-12-22T05:23:42.923877+00:00",
+  "stamp": "20261222T052342Z",
+  "source_manifest_created_at": "2026-12-22T05:23:39.539602+00:00",
+  "backup_bucket": "traffic-backup",
+  "target_bucket": "traffic-restore",
+  "restore_prefix": "drills/20261222T052339571314Z/",
+  "backup_prefix": "snapshots/20261222T052336156921Z/",
+  "object_count": 271,
+  "total_bytes": 1431464,
+  "mismatches": [],
+  "verified": true,
+  "duration_s": 3.353
+}

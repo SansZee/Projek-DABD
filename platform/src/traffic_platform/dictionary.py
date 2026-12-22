@@ -40,7 +40,16 @@ FIELD_DOCS = {
     "local_datetime": "Waktu lokal slot prakiraan (Asia/Jakarta)",
     "utc_datetime": "Waktu UTC slot prakiraan",
     "t": "Suhu udara (C)",
-    "tp": "Presipitasi (mm)",
+    "tp": "Presipitasi (mm), NULL bila BMKG tidak menyediakan",
+    "event_time": "Timestamp event pada kamera",
+    "hour_start": "Awal jam observasi atau target prediksi",
+    "offset": "Posisi pesan dalam partisi Kafka",
+    "ingest_ts": "Waktu penulisan ke Bronze",
+    "vehicle_count": "Jumlah event kendaraan unik",
+    "violation_count": "Jumlah indikasi pelanggaran",
+    "input_record_id": "Kunci kamera dan waktu untuk menghubungkan prediksi ke fitur",
+    "predicted_count": "Perkiraan jumlah kendaraan satu jam ke depan",
+    "weather_missing": "True bila tidak ada prakiraan dalam jendela tiga jam",
     "hu": "Kelembapan relatif (%)",
     "ws": "Kecepatan angin",
     "wd": "Arah angin (mata angin)",
@@ -101,7 +110,7 @@ FIELD_DOCS = {
     "last_seen_ts": "Kemunculan terakhir track (epoch ms)",
     "frames": "Jumlah frame track terlihat",
     "conf_max": "Confidence maksimum deteksi",
-    "model_version": "Nama file model YOLO",
+    "model_version": "Model deteksi pada event atau versi model prediksi pada Gold",
     "schema_version": "Versi skema Avro",
 }
 
@@ -178,7 +187,7 @@ def render_markdown(
         f"Dibuat: {date.today().isoformat()}. Sumber: `governance/catalog.yaml`, "
         "skema Delta di MinIO, dan `schema/*.avsc`.",
         "",
-        "Legenda: `status=active` berarti dataset sudah ada; `planned` berarti belum.",
+        "Status aktif mengacu pada bukti tim. Tabel yang tersedia dapat berbeda per laptop. Kolom tanpa tipe berasal dari katalog.",
         "",
         "## Ringkasan dataset",
         "",
@@ -206,6 +215,8 @@ def render_markdown(
             f"Klasifikasi: {item['classification']}",
             f"- Lisensi: {item.get('license', '—')}",
         ]
+        if item.get("note"):
+            lines.append(f"- Catatan: {item['note']}")
         if item.get("dq_rules"):
             lines.append(f"- Aturan DQ: {', '.join(f'`{r}`' for r in item['dq_rules'])}")
         lines += ["", "| Field | Tipe | Nullable | Keterangan |", "|---|---|---|---|"]
@@ -225,12 +236,26 @@ def render_markdown(
 
     planned = [item for item in catalog["datasets"] if item["status"] == "planned"]
     lines += ["## Dataset terencana", "", "| Dataset | Layer | Owner | Path | Grain | Catatan |", "|---|---|---|---|---|---|"]
+    if not planned:
+        lines.append("| — | — | — | — | — | Tidak ada dataset terencana |")
     for item in planned:
         lines.append(
             f"| `{item['name']}` | {item['layer']} | {item['owner']} | "
             f"`{_cell(item['path'])}` | {_cell(item['grain'])} | {_cell(item.get('note', '—'))} |"
         )
 
+    lines += [
+        '',
+        '## Gold A6',
+        '',
+        '| Dataset | Grain / key | Field utama | Catatan |',
+        '|---|---|---|---|',
+        '| `fact_vehicle_pass` | `event_id` | `camera_id`, `session_id`, `track_id`, `vehicle_class`, `first_seen_ts`, `event_time`, `hour_start`, lokasi kamera | Satu track per sesi; `person` dikecualikan, bicycle tetap dihitung sebagai kendaraan |',
+        '| `fact_violation` | `event_id` | `camera_id`, `zone_id`, `rule`, `kind`, `vehicle_class`, `duration_s`, `event_time`, `hour_start`, lokasi kamera | Satu indikasi per event |',
+        '| `agg_traffic_15m` | `camera_id` + `window_start` | total kendaraan dan hitungan per kelas | Grain 15 menit |',
+        '| `agg_violation_hourly` | `camera_id` + `hour_start` + `rule` + `kind` | `violation_count` | Grain per jam |',
+        '| `features_camera_hourly` | `camera_id` + `hour_start` | hitungan kendaraan/pelanggaran, rate, kamera/adm4, cuaca, hari libur, `weather_missing` | Cuaca slot terbaru ≤3 jam; replay lama tanpa forecast menghasilkan `weather_missing=true` |',
+    ]
     lines += ["", "## Skema stream (Avro)", ""]
     for schema in avro_schemas:
         lines += [

@@ -7,6 +7,12 @@ disimpan di `platform/evidence/b1/` dan diambil dari layanan publik.
 - Cek ulang `adm4` ketiga kamera aktif: **30 November 2026**.
 - Prasyarat B1: tidak ada. Bukti untuk **F-02**.
 
+## Pembaruan 22 Desember 2026
+
+Flow `batch-hourly` memeriksa ketiga sumber setiap jam pada menit ke-23 WIB. Snapshot identik pada hari yang sama dipakai ulang. Tabel berikut menjelaskan frekuensi sumber yang direncanakan pada B1. Pada respons BMKG terbaru, 60 slot tidak memuat `tp`. Simpan NULL dan catat warning, jangan menyimpulkan curah hujan nol.
+
+Akses publik dan lisensi kode kalender belum membuktikan izin distribusi ulang data atau rekaman. Catat atribusi Pemkot Yogyakarta, BMKG dan sumber kalender. Konfirmasi ketentuan masing-masing penyedia sebelum membagikan dataset atau cuplikan CCTV. Gunakan agregat tanpa identitas pada demonstrasi.
+
 ## 1. Ringkasan
 
 | Sumber | Endpoint | Format | Grain | Refresh | Lisensi | Status |

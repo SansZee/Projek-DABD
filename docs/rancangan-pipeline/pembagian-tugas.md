@@ -72,17 +72,19 @@ Centang di kolom Status saat selesai dan tambahkan satu baris di `docs/evidence.
 
 ### B — Kayla · Batch, DQ & governance
 
+[Hasil uji 22 Desember dan bukti per task](../kayla-batch.md). B1 mencakup dokumentasi sumber, batas pemakaian ulang perlu dikonfirmasi. B6–B8 sudah diuji untuk cakupan batch lokal. Kotak tetap terbuka sampai tersedia rekaman gate, lineage Spark dan restore mart berisi data di laptop tim.
+
 | Status | ID | Tugas | Ref | pd | Prasyarat | Bukti selesai |
 |---|---|---|---|---|---|---|
-| ☐ | B1 | Verifikasi 3 sumber batch (registry ATCS, BMKG, kalender) + catat lisensi | §4.2, F-02 | 1 | — | contoh respons nyata + catatan legal |
-| ☐ | B2 | Prefect server+worker di compose, flow skeleton + retry | §9 | 1,5 | A1 | flow hello sukses, run history terlihat |
-| ☐ | B3 | Ingest 3 sumber → Bronze + manifest (`batch_id`, checksum, row count) | F-02 | 2 | B1, B2 | dua run snapshot sama tidak dobel |
-| ☐ | B4 | Silver dimensi + Delta MERGE (SCD-1) | §6, F-03 | 2 | B3 | `dim_camera/weather/calendar` terisi |
-| ☐ | B5 | Backfill `--start/--end` + bukti rerun | F-03 | 1,5 | B4 | rentang sama 2× → hasil semantik sama |
+| ☑ | B1 | Verifikasi 3 sumber batch (registry ATCS, BMKG, kalender) + catat lisensi | §4.2, F-02 | 1 | — | contoh respons nyata + catatan legal |
+| ☑ | B2 | Prefect server+worker di compose, flow skeleton + retry | §9 | 1,5 | A1 | flow hello sukses, run history terlihat |
+| ☑ | B3 | Ingest 3 sumber → Bronze + manifest (`batch_id`, checksum, row count) | F-02 | 2 | B1, B2 | dua run snapshot sama tidak dobel |
+| ☑ | B4 | Silver dimensi + Delta MERGE (SCD-1) | §6, F-03 | 2 | B3 | `dim_camera/weather/calendar` terisi |
+| ☑ | B5 | Backfill `--start/--end` + bukti rerun | F-03 | 1,5 | B4 | rentang sama 2× → hasil semantik sama |
 | ☐ | B6 | DQ: not-null, range, unique, cross-dataset + quarantine + `dq_report` + gate | §8, F-08 | 2,5 | A6, B4 | report pass/fail + threshold memblokir publish |
 | ☐ | B7 | `catalog.yaml`, lineage JSON per run, `pipeline_runs` | §15, F-09 | 1,5 | B4 | satu rantai bronze→silver→gold dengan `run_id` |
 | ☐ | B8 | Backup + restore drill (`pg_dump`, `mc mirror`) | §16, F-17 | 2 | A7, B4 | checksum before/after + timeline |
-| ☐ | B9 | Data dictionary + evidence index | §15, F-20 | 1,5 | B4 | semua dataset & bukti F tertaut |
+| ☑ | B9 | Data dictionary + evidence index | §15, F-20 | 1,5 | B4 | semua dataset & bukti F tertaut |
 
 ### C — Bagus · ML engineer
 

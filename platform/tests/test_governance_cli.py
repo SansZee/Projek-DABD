@@ -54,7 +54,8 @@ def test_check_storage_with_fake(fake_s3, monkeypatch):
 def test_governance_main_json(capsys):
     assert main(["--json"]) == 0
     output = capsys.readouterr().out
-    assert '"active": 10' in output
+    assert '"active": 23' in output
+    assert '"planned": 0' in output
 
 
 def test_governance_detects_bad_layer():

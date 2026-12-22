@@ -1,6 +1,10 @@
 # Testing dan Coverage (F-18)
 
-Diperbarui: 21 Desember 2026.
+## Pengujian 22 Desember 2026
+
+[Hasil terbaru](../platform/evidence/f18/coverage-20261222-kayla.txt) mencatat 150 tes lulus, 55 peringatan, coverage 65% pada paket `traffic_platform`. [Tes B3–B8](../platform/tests/test_kayla_pipeline.py) mencakup kegagalan ingest, rerun, validasi checksum, aturan BMKG, gate, perubahan versi Delta dan restore terisolasi. Uji integrasi Prefect, MinIO dan PostgreSQL lokal dirangkum di [jalur B](kayla-batch.md).
+
+## Arsip 21 Desember 2026
 
 ## Perintah
 

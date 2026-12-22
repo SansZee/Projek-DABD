@@ -6,7 +6,7 @@ Alur:
 2. `restore_drill` memulihkan objek ke bucket uji, lalu membandingkan sha256
    sebelum/sesudah.
 
-Postgres (`pg_dump`) belum termasuk: menunggu A7/D1 dan akses `5432`.
+PostgreSQL memiliki drill terpisah di pg_backup.py.
 """
 
 from __future__ import annotations
@@ -66,10 +66,13 @@ def create_backup(
     backup_bucket: str = BACKUP_BUCKET,
 ) -> dict:
     source = source_bucket or settings.minio_bucket
+    if source == backup_bucket:
+        raise ValueError("Bucket sumber dan backup harus berbeda")
     client = s3_client(settings)
     _ensure_bucket(client, backup_bucket)
     started = time.monotonic()
-    stamp = _stamp()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    prefix = f"snapshots/{stamp}/"
 
     entries = []
     for obj in _list_objects(client, source):
@@ -77,7 +80,7 @@ def create_backup(
         checksum = _sha256_object(client, source, key)
         client.copy_object(
             Bucket=backup_bucket,
-            Key=key,
+            Key=prefix + key,
             CopySource={"Bucket": source, "Key": key},
         )
         entries.append(
@@ -89,11 +92,14 @@ def create_backup(
             }
         )
 
+    if not entries:
+        raise ValueError("Bucket sumber kosong, backup tidak dapat diverifikasi")
     count, total_bytes = manifest_totals(entries)
     manifest = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "stamp": stamp,
         "source_bucket": source,
+        "backup_prefix": prefix,
         "backup_bucket": backup_bucket,
         "object_count": count,
         "total_bytes": total_bytes,
@@ -118,22 +124,30 @@ def restore_drill(
     settings: Settings,
     manifest: dict,
     target_bucket: str = RESTORE_BUCKET,
+    *, isolated: bool = False,
 ) -> dict:
+    if target_bucket in {manifest["source_bucket"], manifest["backup_bucket"]}:
+        raise ValueError("Restore drill harus memakai bucket terpisah")
+    if not manifest["objects"] or manifest_totals(manifest["objects"]) != (
+        manifest["object_count"], manifest["total_bytes"]
+    ):
+        raise ValueError("Manifest backup kosong atau tidak lengkap")
     client = s3_client(settings)
     _ensure_bucket(client, target_bucket)
     started = time.monotonic()
     mismatches = []
     restored = 0
+    restore_prefix = "drills/" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ/") if isolated else ""
 
     for entry in manifest["objects"]:
         key = entry["key"]
         client.copy_object(
             Bucket=target_bucket,
-            Key=key,
-            CopySource={"Bucket": manifest["backup_bucket"], "Key": key},
+            Key=restore_prefix + key,
+            CopySource={"Bucket": manifest["backup_bucket"], "Key": manifest.get("backup_prefix", "") + key},
         )
         restored += 1
-        actual = _sha256_object(client, target_bucket, key)
+        actual = _sha256_object(client, target_bucket, restore_prefix + key)
         if actual != entry["sha256"]:
             mismatches.append({"key": key, "expected": entry["sha256"], "actual": actual})
 
@@ -144,6 +158,8 @@ def restore_drill(
         "source_manifest_created_at": manifest["created_at"],
         "backup_bucket": manifest["backup_bucket"],
         "target_bucket": target_bucket,
+        "restore_prefix": restore_prefix,
+        "backup_prefix": manifest.get("backup_prefix", ""),
         "object_count": restored,
         "total_bytes": manifest["total_bytes"],
         "mismatches": mismatches,
@@ -177,10 +193,11 @@ def main_restore(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Restore drill + verifikasi sha256")
     ap.add_argument("--manifest", required=True, help="path manifest backup-*.json")
     ap.add_argument("--target", default=RESTORE_BUCKET)
+    ap.add_argument("--isolated", action="store_true", help="pulihkan ke prefix uji terpisah")
     args = ap.parse_args(argv)
 
     manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
-    result = restore_drill(Settings.from_env(), manifest, args.target)
+    result = restore_drill(Settings.from_env(), manifest, args.target, isolated=args.isolated)
     report = result["report"]
     print(f"restore   : {report['backup_bucket']} -> {report['target_bucket']}")
     print(f"objects   : {report['object_count']}")

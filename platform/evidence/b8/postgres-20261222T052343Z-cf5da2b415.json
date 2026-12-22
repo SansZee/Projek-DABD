@@ -1,0 +1,74 @@
+{
+  "marker": "[LOCAL]",
+  "created_at": "2026-12-22T05:23:53.024993+00:00",
+  "stamp": "20261222T052343Z-cf5da2b415",
+  "dump": "postgres-20261222T052343Z-cf5da2b415.dump",
+  "dump_sha256": "01796464ee6253c41c0fe532c59fb99b0861d20bf373f39af4a90316d5c00928",
+  "dump_bytes": 21617,
+  "source_db": "traffic",
+  "restore_db": "traffic_restore_0b497df5ac17441c97272e13f9bdf34a",
+  "missing_tables": [
+    "ops.alerts",
+    "ops.api_audit"
+  ],
+  "empty_or_missing_marts": [
+    "mart.mart_traffic_hourly",
+    "mart.mart_violation_hourly",
+    "mart.mart_camera_daily",
+    "mart.mart_predictions"
+  ],
+  "require_live": false,
+  "tables": {
+    "mart.mart_camera_daily": {
+      "source_rows": 0,
+      "restore_rows": 0,
+      "source_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "restore_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "match": true
+    },
+    "mart.mart_freshness": {
+      "source_rows": 0,
+      "restore_rows": 0,
+      "source_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "restore_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "match": true
+    },
+    "mart.mart_predictions": {
+      "source_rows": 0,
+      "restore_rows": 0,
+      "source_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "restore_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "match": true
+    },
+    "mart.mart_traffic_hourly": {
+      "source_rows": 0,
+      "restore_rows": 0,
+      "source_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "restore_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "match": true
+    },
+    "mart.mart_violation_hourly": {
+      "source_rows": 0,
+      "restore_rows": 0,
+      "source_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "restore_checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "match": true
+    },
+    "ops.dq_report": {
+      "source_rows": 154,
+      "restore_rows": 154,
+      "source_checksum": "b1c1151ddbdb87a4b7eb94edb36ea0c9",
+      "restore_checksum": "b1c1151ddbdb87a4b7eb94edb36ea0c9",
+      "match": true
+    },
+    "ops.pipeline_runs": {
+      "source_rows": 19,
+      "restore_rows": 19,
+      "source_checksum": "5420bb7e2c84ecafae5547ae367034e7",
+      "restore_checksum": "5420bb7e2c84ecafae5547ae367034e7",
+      "match": true
+    }
+  },
+  "verified": true,
+  "duration_s": 9.579
+}

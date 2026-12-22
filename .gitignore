@@ -32,3 +32,6 @@ platform/runs/
 
 # OS/editor
 .DS_Store
+
+# Simpan manifest verifikasi saja, dump memuat data lokal.
+platform/evidence/b8/*.dump

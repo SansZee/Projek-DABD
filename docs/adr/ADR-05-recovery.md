@@ -15,7 +15,7 @@ dipertahankan:
 | Delta (Bronze/Silver/Gold) + artifact | MinIO `traffic` | **sudah** |
 | Manifest + lineage + `dq_report` | MinIO `traffic` | **sudah** (ikut bucket) |
 | `pipeline_runs` | Delta `ops/pipeline_runs` | **sudah** |
-| Postgres (mart, MLflow, Prefect) | container Postgres | **belum** |
+| Postgres | container Postgres | [Drill traffic lokal](../kayla-batch.md) berhasil. MLflow dan Prefect terpisah |
 | Kafka offset + checkpoint Spark | volume Kafka/MinIO | **belum** |
 | Config/secret (`.env`, token) | file lokal | **tidak di repo** (harus disimpan terpisah) |
 
@@ -46,8 +46,8 @@ tidak pernah diuji.
 |---|---|---|
 | RPO MinIO | ≤ 24 jam (backup harian) | manual; belum dijadwalkan cron |
 | RTO MinIO | ≤ 30 menit | drill 128 objek: 2,3 detik restore + verifikasi |
-| RPO Postgres | ≤ 24 jam | **belum** (menunggu `pg_dump`) |
-| RTO Postgres | ≤ 60 menit | **belum** |
+| RPO Postgres | ≤ 24 jam | Manual, 22 Desember 2026 |
+| RTO Postgres | ≤ 60 menit | 9,6 detik untuk uji tujuh tabel lokal |
 
 Angka RTO di atas hanya untuk volume uji. Volume produksi lebih besar dan perlu diukur ulang.
 
@@ -60,8 +60,7 @@ Angka RTO di atas hanya untuk volume uji. Volume produksi lebih besar dan perlu 
 ### 5. Prosedur restore
 
 1. Pastikan bucket tujuan ada (dibuat otomatis oleh tool).
-2. `uv run restore-minio --manifest <manifest> --target traffic` untuk restore ke bucket asli,
-   atau `--target traffic-restore` untuk drill.
+2. `uv run restore-minio --manifest <manifest> --target traffic-restore --isolated` untuk drill pada prefix terpisah.
 3. Wajib `verified=true` dan `mismatches` kosong.
 4. Jalankan `uv run check-env --skip-kafka --skip-postgres` dan `uv run dim-ls`
    untuk memastikan Delta terbaca.
@@ -90,10 +89,10 @@ Angka RTO di atas hanya untuk volume uji. Volume produksi lebih besar dan perlu 
   Mitigasi: salin `traffic-backup` ke disk eksternal/laptop lain minimal sekali sebelum demo.
 - Menyalin Delta saat job menulis bisa menghasilkan snapshot tidak konsisten.
   Mitigasi: jalankan backup setelah flow berhenti; untuk produksi, quiesce writer.
-- Postgres dan checkpoint Kafka belum tercakup; restore belum lengkap untuk bencana penuh.
+- Postgres tim dan checkpoint Kafka belum tercakup; restore belum lengkap untuk bencana penuh.
 
 ## Yang belum (jujur)
 
-- `pg_dump`/`pg_restore` Postgres — menunggu A7 (mart), D1 (role/DDL), dan akses `5432`.
+- Ulangi `pg-backup --require-live` di laptop data dengan mart terisi.
 - Backup checkpoint Spark/Kafka — menunggu job stream berjalan.
 - Penjadwalan backup harian (cron/Prefect schedule) — sekarang manual.

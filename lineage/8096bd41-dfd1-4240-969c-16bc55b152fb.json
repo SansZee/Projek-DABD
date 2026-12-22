@@ -1,0 +1,31 @@
+{
+  "run_id": "8096bd41-dfd1-4240-969c-16bc55b152fb",
+  "flow": "run_dq",
+  "status": "failed",
+  "started_at": "2026-12-22T05:14:00.889774+00:00",
+  "ended_at": "2026-12-22T05:14:01.640705+00:00",
+  "rows_in": 383,
+  "rows_out": 0,
+  "inputs": [
+    {
+      "dataset": "dim_camera",
+      "rows": 157
+    },
+    {
+      "dataset": "dim_weather",
+      "rows": 171
+    },
+    {
+      "dataset": "dim_calendar",
+      "rows": 55
+    }
+  ],
+  "outputs": [],
+  "params": {
+    "dimensions_only": true,
+    "include_warn": false,
+    "max_invalid_ratio": 0.05
+  },
+  "error": "RuntimeError: DQ blocked: dim_weather",
+  "git_commit": "3bbf41c"
+}

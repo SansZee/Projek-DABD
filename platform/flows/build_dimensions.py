@@ -61,6 +61,7 @@ def build_dimensions() -> dict:
                         "dataset": f"bronze/batch/{source}",
                         "partition": snapshot.get("partition", ""),
                         "batch_id": snapshot["batch_id"],
+                        "source_run_id": snapshot.get("run_id"),
                         "rows": snapshot["row_count"],
                     }
                 )

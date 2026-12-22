@@ -1,9 +1,9 @@
 # Katalog data — Traffic Violation Mesh (B7 / F-09)
 # Diisi hanya untuk dataset yang benar-benar ada atau sudah direncanakan.
-# `status: active` = sudah ada di MinIO dan bisa diverifikasi.
+# `status: active` = pernah terisi pada lingkungan yang disebut di bukti tim.
 version: 1
 owner: kayla
-updated: "2026-11-30"
+updated: "2026-12-22"
 defaults:
   classification: internal
   retention_days: 365
@@ -15,7 +15,7 @@ datasets:
     path: s3://traffic/bronze/batch/registry
     format: json + manifest
     grain: kamera (cctv_id)
-    refresh: harian
+    refresh: batch-hourly setiap jam menit 23 WIB
     retention_days: 90
     classification: public
     license: data publik Pemkot Yogyakarta (ATCS)
@@ -29,7 +29,7 @@ datasets:
     path: s3://traffic/bronze/batch/weather
     format: json + manifest
     grain: adm4 + slot 3 jam
-    refresh: per jam
+    refresh: batch-hourly setiap jam menit 23 WIB
     retention_days: 90
     classification: public
     license: data publik BMKG
@@ -43,10 +43,10 @@ datasets:
     path: s3://traffic/bronze/batch/calendar
     format: json + manifest
     grain: tanggal
-    refresh: bulanan
+    refresh: batch-hourly setiap jam menit 23 WIB
     retention_days: 90
     classification: public
-    license: GPL-3.0 (guangrei/APIHariLibur_V2); otoritatif SKB 3 Menteri
+    license: GPL-3.0 untuk kode APIHariLibur_V2, izin distribusi data perlu dikonfirmasi
     owner: kayla
     status: active
     schema: [batch_id, checksum, row_count, ingest_time, run_id]
@@ -57,13 +57,13 @@ datasets:
     path: s3://traffic/silver/dim_camera
     format: delta
     grain: camera_id (JGJ-<cctv_id>)
-    refresh: harian (mengikuti ingest registry)
+    refresh: batch-hourly setiap jam menit 23 WIB
     retention_days: 365
     classification: internal
     license: turunan data publik ATCS
     owner: kayla
     status: active
-    schema: [camera_id, cctv_id, cctv_title, stream_slug, latitude, longitude, adm4, is_ptz, is_active_edge, source_batch_id, updated_at]
+    schema: [camera_id, cctv_id, cctv_title, stream_url, stream_slug, latitude, longitude, kecamatan_id, kecamatan_nama, kelurahan_id, kelurahan_nama, adm4, is_ptz, is_active_edge, source_batch_id, updated_at]
     dq_rules: [camera_id_not_null, camera_id_unique, coord_range, active_camera_has_adm4, adm4_coverage]
 
   - name: silver_dim_weather
@@ -71,24 +71,24 @@ datasets:
     path: s3://traffic/silver/dim_weather
     format: delta
     grain: adm4 + local_datetime
-    refresh: per jam
+    refresh: batch-hourly setiap jam menit 23 WIB
     retention_days: 365
     classification: internal
     license: turunan data publik BMKG
     owner: kayla
     status: active
-    schema: [adm4, local_datetime, t, tp, hu, ws, wd, weather_desc, source_batch_id, updated_at]
-    dq_rules: [weather_unique, humidity_range, precip_non_negative, temp_range, adm4_in_dim_camera]
+    schema: [adm4, desa, kecamatan, kotkab, provinsi, local_datetime, utc_datetime, t, tp, hu, ws, wd, wd_deg, weather_desc, source_batch_id, updated_at]
+    dq_rules: [weather_unique, humidity_range, precip_non_negative, precip_available, temp_range, adm4_in_dim_camera]
 
   - name: silver_dim_calendar
     layer: silver
     path: s3://traffic/silver/dim_calendar
     format: delta
     grain: tanggal
-    refresh: bulanan
+    refresh: batch-hourly setiap jam menit 23 WIB
     retention_days: 365
     classification: internal
-    license: turunan GPL-3.0 + SKB 3 Menteri
+    license: mengikuti izin data kalender sumber
     owner: kayla
     status: active
     schema: [date, is_holiday, holiday_type, summary, source_batch_id, updated_at]
@@ -104,7 +104,7 @@ datasets:
     classification: internal
     owner: kayla
     status: active
-    schema: [run_id, checked_at, dataset, rule, severity, total, failed, ratio, error_ratio, all_ratio, status]
+    schema: [run_id, checked_at, dataset, rule, severity, total, failed, ratio, error_ratio, all_ratio, status, threshold_degraded, threshold_block, note]
     dq_rules: []
 
   - name: silver_quarantine
@@ -142,7 +142,7 @@ datasets:
     retention_days: 365
     classification: internal
     owner: iim
-    status: planned
+    status: active
     schema: [audit_id, ts, actor, actor_role, method, path, status_code, request_id, detail]
     dq_rules: [request_id_unik, actor_role_valid, status_code_http]
 
@@ -159,19 +159,20 @@ datasets:
     schema: [run_id, inputs, outputs, params, git_commit]
     dq_rules: []
 
-  # --- Direncanakan / milik anggota lain (belum ada) ---
+  # Stream dan serving sesuai run 13 & 21 Desember 2026.
 
   - name: bronze_stream
     layer: bronze
-    path: s3://traffic/bronze/stream
+    path: s3://traffic/bronze
     format: delta
     grain: topic + partition + offset
     refresh: streaming
     retention_days: 30
     classification: internal
     owner: kesan
-    status: planned
-    note: "path final masih dibahas; saat ini kode A4 menulis ke s3a://traffic/bronze"
+    status: active
+    schema: [kafka_key, value, topic, partition, offset, kafka_ts, ingest_ts]
+    note: "Delta di root bronze. Jangan VACUUM selama snapshot batch masih berbagi prefix."
 
   - name: silver_violation
     layer: silver
@@ -182,7 +183,8 @@ datasets:
     retention_days: 90
     classification: internal
     owner: kesan
-    status: planned
+    status: active
+    schema: [schema_version, event_id, session_id, camera_id, zone_id, rule, kind, vehicle_class, track_id, event_ts, started_ts, duration_s, inside_ratio, flow_ratio, anchor_x, anchor_y, label, topic, partition, offset, kafka_ts, ingest_ts, event_time]
 
   - name: silver_vehicle_seen
     layer: silver
@@ -193,62 +195,81 @@ datasets:
     retention_days: 90
     classification: internal
     owner: kesan
-    status: planned
+    status: active
+    schema: [schema_version, event_id, session_id, camera_id, track_id, vehicle_class, first_seen_ts, last_seen_ts, frames, conf_max, anchor_x, anchor_y, model_version, topic, partition, offset, kafka_ts, ingest_ts, event_time]
 
   - name: gold_fact_violation
     layer: gold
     path: s3://traffic/gold/fact_violation
     format: delta
     grain: event_id
-    refresh: harian
+    refresh: setiap refresh Spark Gold
     retention_days: 365
     classification: internal
     owner: kesan
-    status: planned
+    status: active
+    schema: [schema_version, event_id, session_id, camera_id, zone_id, rule, kind, vehicle_class, track_id, event_ts, started_ts, duration_s, inside_ratio, flow_ratio, anchor_x, anchor_y, label, topic, partition, offset, kafka_ts, ingest_ts, event_time, cctv_title, camera_adm4, latitude, longitude, kecamatan_nama, event_date, hour_start]
 
   - name: gold_fact_vehicle_pass
     layer: gold
     path: s3://traffic/gold/fact_vehicle_pass
     format: delta
     grain: event_id
-    refresh: harian
+    refresh: setiap refresh Spark Gold
     retention_days: 365
     classification: internal
     owner: kesan
-    status: planned
+    status: active
+    schema: [schema_version, event_id, session_id, camera_id, track_id, vehicle_class, first_seen_ts, last_seen_ts, frames, conf_max, anchor_x, anchor_y, model_version, topic, partition, offset, kafka_ts, ingest_ts, event_time, cctv_title, camera_adm4, latitude, longitude, kecamatan_nama, event_date, hour_start]
 
   - name: gold_agg_traffic_15m
     layer: gold
     path: s3://traffic/gold/agg_traffic_15m
     format: delta
     grain: camera_id + window_start
-    refresh: 15 menit
+    refresh: setiap refresh Spark Gold
     retention_days: 365
     classification: internal
     owner: kesan
-    status: planned
+    status: active
+    schema: [camera_id, cctv_title, camera_adm4, latitude, longitude, kecamatan_nama, window_start, window_end, vehicle_count, car_count, motorcycle_count, bicycle_count, bus_count, truck_count]
 
   - name: gold_agg_violation_hourly
     layer: gold
     path: s3://traffic/gold/agg_violation_hourly
     format: delta
     grain: camera_id + hour_start + rule + kind
-    refresh: per jam
+    refresh: setiap refresh Spark Gold
     retention_days: 365
     classification: internal
     owner: kesan
-    status: planned
+    status: active
+    schema: [camera_id, hour_start, rule, kind, violation_count]
 
   - name: gold_features_camera_hourly
     layer: gold
     path: s3://traffic/gold/features_camera_hourly
     format: delta
     grain: camera_id + hour_start
-    refresh: per jam
+    refresh: setiap refresh Spark Gold
     retention_days: 365
     classification: internal
     owner: bagus
-    status: planned
+    status: active
+    schema: [camera_id, cctv_title, camera_adm4, latitude, longitude, kecamatan_nama, vehicle_count, car_count, motorcycle_count, bicycle_count, bus_count, truck_count, hour_start, violation_count, temperature_c, precipitation_mm, humidity_pct, wind_speed, weather_desc, is_holiday, weather_missing]
+
+  - name: gold_ml_features_camera_hourly
+    layer: gold
+    path: s3://traffic/gold/ml_features_camera_hourly
+    format: delta
+    grain: camera_id + hour_start
+    refresh: per jam pada menit 02
+    retention_days: 365
+    classification: internal
+    owner: bagus
+    note: Bukti 21 Des memakai Delta lokal platform/runs/delta. Lokasi S3 adalah target deployment ML.
+    status: active
+    schema: [camera_id, hour_start, vehicle_count, violation_count, hour_of_day, day_of_week, is_weekend, is_holiday, weather_temp_c, weather_precip_mm, weather_humidity_pct, weather_wind_ms, lag_1h_vehicle_count, lag_3h_vehicle_count, lag_24h_vehicle_count, rolling_mean_3h_vehicle_count, prev_hour_violation_rate, target_next_hour_vehicle_count, feature_updated_at]
 
   - name: gold_prediction
     layer: gold
@@ -259,16 +280,31 @@ datasets:
     retention_days: 180
     classification: internal
     owner: bagus
-    status: planned
+    note: Bukti 21 Des memakai Delta lokal platform/runs/delta. Lokasi S3 adalah target deployment ML.
+    status: active
+    schema: [camera_id, hour_start, input_record_id, model_version, predicted_at, predicted_count, status, reason]
 
   - name: postgres_mart
     layer: serving
-    path: postgres://traffic/mart_*
+    path: postgres://traffic/mart.mart_*
     format: postgres
     grain: bervariasi per mart
-    refresh: 15 menit
+    refresh: per publish mart, prediksi dari batch inference
     retention_days: 365
     retention_note: "365 hari untuk mart traffic/violation/daily; 180 hari untuk mart_predictions; mart_freshness adalah state terbaru"
     classification: internal
     owner: iim
-    status: planned
+    status: active
+    schema: [mart_traffic_hourly, mart_violation_hourly, mart_camera_daily, mart_predictions, mart_freshness]
+
+  - name: ops_alerts
+    layer: ops
+    path: postgres://traffic/ops.alerts
+    format: postgres
+    grain: fingerprint + status + starts_at
+    refresh: setiap notifikasi
+    retention_days: 365
+    classification: internal
+    owner: iim
+    status: active
+    schema: [event_id, fingerprint, alertname, status, severity, starts_at, ends_at, received_at, labels, annotations]

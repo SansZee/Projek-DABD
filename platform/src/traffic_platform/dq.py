@@ -136,6 +136,14 @@ def at_least(column: str, minimum: float):
     return check
 
 
+def precipitation_valid(frame: pd.DataFrame, _context: Context) -> pd.Series:
+    """BMKG kadang tidak mengirim tp. NULL berbeda dengan curah hujan nol."""
+    if "tp" not in frame:
+        return pd.Series(False, index=frame.index)
+    values = pd.to_numeric(frame["tp"], errors="coerce")
+    return frame["tp"].isna() | ((values >= 0) & (values < float("inf")))
+
+
 def in_set(column: str, values_fn: Callable[[Context], set[str]]):
     def check(frame: pd.DataFrame, context: Context) -> pd.Series:
         if column not in frame.columns:
@@ -209,7 +217,8 @@ RULES: dict[str, list[Rule]] = {
             unique(["adm4", "local_datetime"]),
         ),
         Rule("humidity_range", "error", "hu 0..100", between("hu", 0, 100)),
-        Rule("precip_non_negative", "error", "tp >= 0", at_least("tp", 0)),
+        Rule("precip_non_negative", "error", "tp terisi harus >= 0", precipitation_valid),
+        Rule("precip_available", "warn", "BMKG tidak menyediakan tp", not_null("tp")),
         Rule("temp_range", "error", "t -10..50", between("t", -10, 50)),
         Rule(
             "adm4_in_dim_camera",
@@ -290,6 +299,29 @@ def classify(
     if ratio > degraded:
         return "degraded"
     return "pass"
+
+
+def evaluate_gate(results: list[dict], required, *, include_warn: bool = False,
+                  block: float = BLOCK_RATIO) -> dict:
+    """Hanya gunakan hasil run ini. Dataset wajib yang tidak diperiksa juga memblokir."""
+    if not required:
+        raise ValueError("Tidak ada dataset wajib")
+    if not 0 <= block <= 1:
+        raise ValueError("Ambang DQ harus dalam rentang 0..1")
+    by_name = {item["dataset"]: item for item in results}
+    blocked, degraded = [], []
+    for name in required:
+        row = by_name.get(name)
+        ratio = row.get("all_ratio" if include_warn else "error_ratio") if row else None
+        if (not row or row["status"] not in {"pass", "degraded", "blocked"} or ratio is None
+                or not 0 <= ratio <= block or (not row["rows"] and name != "violation")):
+            blocked.append(name)
+        elif ratio > DEGRADED_RATIO:
+            degraded.append(name)
+    if blocked:
+        raise RuntimeError("DQ blocked: " + ", ".join(blocked))
+    return {"status": "degraded" if degraded else "allowed",
+            "datasets": list(required), "degraded": degraded}
 
 
 def _load_table(settings: Settings, dataset: str) -> pd.DataFrame | None:
@@ -450,14 +482,15 @@ def run_dataset(
         "dataset": dataset,
         "status": status,
         "rows": total,
-        "error_ratio": round(error_ratio, 6),
-        "all_ratio": round(all_ratio, 6),
+        "error_ratio": error_ratio,
+        "all_ratio": all_ratio,
         "quarantined": quarantined,
         "failed_rules": failed_rules,
     }
 
 
-def run_cross_dataset(settings: Settings, run_id: str) -> dict:
+def run_cross_dataset(settings: Settings, run_id: str,
+                      degraded: float = DEGRADED_RATIO, block: float = BLOCK_RATIO) -> dict:
     """Bandingkan jumlah kendaraan vs pelanggaran per jam (butuh Gold/A6)."""
     options = storage_options(settings)
     vehicle_uri = delta_uri(settings, "gold", "fact_vehicle_pass")
@@ -516,8 +549,8 @@ def run_cross_dataset(settings: Settings, run_id: str) -> dict:
                 "error_ratio": round(ratio, 6),
                 "all_ratio": round(ratio, 6),
                 "status": "fail" if len(bad) else "pass",
-                "threshold_degraded": DEGRADED_RATIO,
-                "threshold_block": BLOCK_RATIO,
+                "threshold_degraded": degraded,
+                "threshold_block": block,
                 "note": "fact_vehicle_pass >= fact_violation per kamera/jam",
             },
             {
@@ -531,19 +564,19 @@ def run_cross_dataset(settings: Settings, run_id: str) -> dict:
                 "ratio": round(ratio, 6),
                 "error_ratio": round(ratio, 6),
                 "all_ratio": round(ratio, 6),
-                "status": classify(ratio, ratio),
-                "threshold_degraded": DEGRADED_RATIO,
-                "threshold_block": BLOCK_RATIO,
+                "status": classify(ratio, ratio, degraded=degraded, block=block),
+                "threshold_degraded": degraded,
+                "threshold_block": block,
                 "note": "ringkasan cross-dataset",
             },
         ],
     )
     return {
         "dataset": "cross_dataset_facts",
-        "status": classify(ratio, ratio),
+        "status": classify(ratio, ratio, degraded=degraded, block=block),
         "rows": total,
-        "error_ratio": round(ratio, 6),
-        "all_ratio": round(ratio, 6),
+        "error_ratio": ratio,
+        "all_ratio": ratio,
         "quarantined": 0,
         "failed_rules": ["vehicles_ge_violations"] if len(bad) else [],
     }
@@ -678,7 +711,7 @@ def main_gate(argv=None) -> int:
         return 2
     if args.dataset:
         summary = summary[summary["dataset"].isin(args.dataset)]
-        if summary.empty:
+        if set(args.dataset) - set(summary["dataset"]):
             print("BLOCKED: dataset tidak punya ringkasan DQ")
             return 2
 

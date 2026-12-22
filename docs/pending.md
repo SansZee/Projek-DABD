@@ -1,44 +1,17 @@
 # Pending — menunggu Kesan / IIM
 
-Diperbarui: 21 Desember 2026. Dokumen ini pengingat, bukan klaim selesai.
+## Status Kayla per 22 Desember
 
-## B6 yang belum lengkap
+- [x] B1–B5 dan B9. [Run manual, jadwal otomatis, retry, rerun, dokumentasi dan bukti](kayla-batch.md).
+- [x] B6 lokal. Tiga dimensi lulus. Gate terintegrasi dengan `refresh_live.ps1` dan pengujian terisolasi.
+- [x] B7 lokal. 23 dataset terdaftar, enam lokasi batch diperiksa, 19 run dan 154 hasil DQ dipublikasikan.
+- [x] B8 lokal. Verifikasi 271 objek MinIO dan tujuh tabel Postgres.
+- [ ] B6–B7 di laptop Spark. Jalankan siklus yang lulus dan satu siklus uji diblokir. Simpan empat berkas lineage siklus sukses dan perbandingan mart sebelum/sesudah kegagalan.
+- [ ] B8 di laptop tim. Verifikasi `pg-backup --require-live`, backup checkpoint Spark serta pemulihan offset dan model. Hindari penulisan selama snapshot diambil.
 
-- [x] **`[LOCAL]` DQ stream** `violation` & `vehicle_seen` — replay penuh Kafka
-      (1.233 + 42.645 pesan) ke `traffic-local`; semua aturan pass.
-- [x] **`[LOCAL]` cross-dataset** `fact_vehicle_pass >= fact_violation` — 16/16
-      kamera-jam pass setelah semua pesan diambil.
-- [ ] **Rerun pada Silver/Gold kanonik** milik Kesan; hasil lokal bukan pengganti.
-- [x] **Follow-up `[LOCAL]` live JGJ-167** — Silver 10 `vehicle_seen` + 1
-      `violation`, DLQ 0; Gold facts/agregat/fitur dibangun dan DQ error/cross
-      gate PASS. Sampel ini tidak menggantikan rerun kanonik.
-- [ ] **Publikasi `dq_report` ke Postgres bersama** untuk `/api/v1/quality` — lokal
-      sudah, bersama menunggu ACC/apply.
+## Catatan historis sampai 21 Desember
 
-Tindakan kanonik: jalankan `dq-run` di platform setelah Silver/Gold Kesan tersedia.
-
-## B7 yang belum lengkap
-
-- [x] **`[LOCAL]` Lineage stream + Gold** — run `local-20261202T053548Z-e31262`
-      mencatat input Kafka dan output Silver/Gold lokal, marker `[LOCAL]`.
-- [ ] **Lineage stream + Gold kanonik** (`bronze stream → silver stream → gold`) —
-      hubungkan `run_id` A4/A5/A6/A7 milik Kesan.
-- [x] **`pipeline_runs` di Postgres (lokal)** — ditulis ke Delta `ops/pipeline_runs`,
-      lalu dipublikasikan ke `ops.pipeline_runs` lewat `publish-ops`; sudah diuji
-      7 run + 76 baris `dq_report` pada validasi lokal sebelumnya. Database Compose
-      aktif sekarang juga terisi 3 run + 19 DQ; upsert kedua mempertahankan jumlah
-      3/19. ACL `svc_etl`/`svc_api` PASS pada validasi lokal sebelumnya.
-- [ ] **`pipeline_runs` di Postgres bersama** — apply `001`+`002` dan jalankan
-      `publish-ops` setelah ACC IIM.
-
-## B8
-
-- [x] Backup + restore **MinIO** — 128 objek / 806.263 byte, restore `verified=true`,
-      `mismatch=0`. Lihat `docs/backup.md`.
-- [x] `pg_dump` + restore Postgres **lokal** — 7 run + 76 DQ match, `verified=true`;
-      mart 0 karena A7 belum jalan lokal. Lihat `docs/backup.md` `[LOCAL]`.
-- [ ] `pg_dump` + restore Postgres **bersama** — ulangi setelah A7 + akses `5432`/ACC D1.
-- [ ] Backup checkpoint Spark/Kafka — butuh job stream berjalan.
+Sebagian catatan berikut menggambarkan lingkungan uji yang lebih lama.
 
 ## D1 — kontrak disepakati; validasi lokal lulus, operasional masih pending
 

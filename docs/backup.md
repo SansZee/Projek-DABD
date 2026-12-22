@@ -1,17 +1,21 @@
 # Backup & Restore (B8 / F-17)
 
+## Hasil 22 Desember 2026
+
+[MinIO](../platform/evidence/b8/restore-20261222T052342Z.json) memulihkan 271 objek dengan nol mismatch. [PostgreSQL lokal](../platform/evidence/b8/postgres-20261222T052343Z-cf5da2b415.json) memulihkan 19 run dan 154 hasil DQ. Lima mart lokal kosong. Pada host tim, jalankan `uv run pg-backup --require-live` agar verifikasi juga mensyaratkan tabel audit, alert dan empat mart berisi data. Script membuat database sementara unik, lalu menghapus database buatannya setelah pemeriksaan. Dump tetap lokal dan diabaikan Git.
+
 ## Cakupan
 
 | State | Status |
 |---|---|
 | MinIO (Delta + artifact + ops) | **selesai**, drill tervalidasi |
-| Postgres (mart, runs, MLflow, Prefect, API audit) | **belum** — menunggu A7/D1/D3 dan akses `5432` |
+| PostgreSQL traffic | [Drill lokal 22 Desember](kayla-batch.md) lolos untuk tujuh tabel. MLflow dan Prefect perlu backup terpisah. |
 | Kafka offsets / checkpoint Spark | **belum** — Spark belum dijalankan lokal |
 
 ## Desain
 
 - Bucket sumber: `traffic`
-- Bucket cadangan: `traffic-backup`
+- Bucket cadangan: `traffic-backup/snapshots/<stamp>/`. Manifest lama tetap terbaca.
 - Bucket uji restore: `traffic-restore`
 - Setiap backup menulis manifest `backup-<stamp>.json` berisi per objek:
   `key`, `size`, `etag`, `sha256`.
@@ -44,7 +48,7 @@ cd platform
 uv run backup-minio
 
 # restore drill ke bucket uji + verifikasi sha256
-uv run restore-minio --manifest evidence\b8\backup-<stamp>.json --target traffic-restore
+uv run restore-minio --manifest evidence\b8\backup-<stamp>.json --target traffic-restore --isolated
 ```
 
 Lewat Prefect (backup + restore + verifikasi sekaligus):
@@ -78,14 +82,13 @@ Hasil:
 
 Report: `platform/evidence/b8/postgres-20261201T160209Z.json`.
 
-## Prosedur restore bencana
+## Pemulihan dan batas cakupan
 
-1. Pastikan bucket tujuan ada (dibuat otomatis).
-2. Jalankan `restore-minio --manifest <manifest> --target traffic`.
-3. Cek `verified=true` dan `mismatches` kosong.
-4. Jalankan `uv run check-env --skip-kafka --skip-postgres` dan `uv run dim-ls`
-   untuk memastikan Delta bisa dibaca setelah restore.
-5. Catat waktu mulai/selesai di tabel timeline.
+1. Jeda writer dan identifikasi snapshot terakhir dengan manifest serta checksum yang valid.
+2. Untuk pengujian pilih `--target traffic-restore --isolated`. Untuk pemulihan gunakan bucket pemulihan baru yang kosong dan sesuaikan izin akun. Drill menolak bucket sumber dan backup sebagai tujuan.
+3. Cocokkan checksum dan jumlah objek. Pastikan log Delta dan file data dapat dibaca dari lokasi hasil restore sebelum mengalihkan pembaca.
+4. Untuk Spark, cocokkan versi tabel dan checkpoint dengan offset Kafka yang masih tersedia. Bila checkpoint tidak tersedia, replay pada lokasi terpisah dan periksa deduplikasi sebelum publikasi.
+5. Pulihkan registry MLflow beserta bucket artefaknya dan konfigurasi akun dari cadangan terpisah. Catat waktu gangguan, pemulihan dan verifikasi. Simpan rahasia di luar Git.
 
 ## Bukti
 

@@ -460,6 +460,17 @@ services:
     networks:
       - traffic-net
 
+  kafka-exporter-kesan:
+    image: danielqsj/kafka-exporter:v1.8.0
+    container_name: traffic-kafka-exporter-kesan
+    profiles: ["observability"]
+    restart: unless-stopped
+    command:
+      - "--kafka.server=${KESAN_KAFKA_BOOTSTRAP:-100.102.224.96:9092}"
+      - "--topic.filter=^traffic\\..*"
+    networks:
+      - traffic-net
+
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:v0.17.1
     container_name: traffic-postgres-exporter
@@ -512,12 +523,12 @@ services:
       minio:
         condition: service_healthy
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_BOOTSTRAP_SERVERS: ${KESAN_KAFKA_BOOTSTRAP:-100.102.224.96:9092}
       MINIO_ENDPOINT: http://minio:9000
       MINIO_BUCKET: traffic
       MINIO_MONITOR_ACCESS_KEY: ${MINIO_MONITOR_ACCESS_KEY:-svc_monitor}
       MINIO_MONITOR_SECRET_KEY: ${MINIO_MONITOR_SECRET_KEY:?set MINIO_MONITOR_SECRET_KEY in root .env}
-      SPARK_CHECKPOINT_PREFIX: checkpoints/bronze/offsets/
+      SPARK_CHECKPOINT_PREFIX: ${SPARK_CHECKPOINT_PREFIX:-checkpoints/bronze_kesan/offsets/}
       AWS_REGION: us-east-1
       LOG_DIR: /var/log/traffic
     volumes:

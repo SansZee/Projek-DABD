@@ -41,13 +41,28 @@ _OFFSET_FILE = re.compile(r"^\d+$")
 
 
 def parse_spark_offsets(content: str) -> dict[str, dict[int, int]]:
-    lines = content.splitlines()
+    lines = [line for line in content.splitlines() if line.strip()]
     if lines and lines[0].strip() == "v1":
         lines = lines[1:]
     if not lines:
         raise ValueError("Spark offset checkpoint has no JSON payload")
 
-    payload = json.loads("\n".join(lines))
+    # Spark 3.5 writes a metadata JSON line before the source offset JSON line.
+    if len(lines) >= 2:
+        try:
+            meta = json.loads(lines[0])
+        except json.JSONDecodeError:
+            meta = None
+        if isinstance(meta, Mapping) and (
+            "batchTimestampMs" in meta or "batchWatermarkMs" in meta or "conf" in meta
+        ):
+            payload_text = lines[-1]
+        else:
+            payload_text = "\n".join(lines)
+    else:
+        payload_text = lines[0]
+
+    payload = json.loads(payload_text)
     if not isinstance(payload, Mapping):
         raise ValueError("Spark offset checkpoint must contain a JSON object")
 

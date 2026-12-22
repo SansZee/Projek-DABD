@@ -1,16 +1,20 @@
 <#
 .SYNOPSIS
     Tarik data terbaru dari Kafka broker Kesan -> Bronze -> Silver -> Gold -> Postgres mart lokal.
+    Mendukung mode sekali jalan (default) atau loop berkala (-Loop -IntervalMinutes 15).
 
 .EXAMPLE
     .\scripts\refresh_live.ps1
     .\scripts\refresh_live.ps1 -IncludeDQ
-    .\scripts\refresh_live.ps1 -KafkaBootstrap "100.102.224.96:9092"
+    .\scripts\refresh_live.ps1 -Loop -IntervalMinutes 15 -IncludeDQ
 #>
 param(
     [string]$KafkaBootstrap = "100.102.224.96:9092",
     [string]$Checkpoint = "s3a://traffic/checkpoints/bronze_kesan",
-    [switch]$IncludeDQ
+    [switch]$IncludeDQ,
+    [switch]$Loop,
+    [ValidateRange(1, 1440)]
+    [int]$IntervalMinutes = 15
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,9 +41,9 @@ function Assert-LastExit {
     }
 }
 
-try {
-    $etlPassword = Get-ServicePassword -KeyName "SVC_ETL_PASSWORD"
-    $env:SVC_ETL_PASSWORD = $etlPassword
+function Invoke-LiveRefresh {
+    $startedAt = Get-Date
+    Write-Host "`n=== Siklus dimulai: $($startedAt.ToString('yyyy-MM-dd HH:mm:ss')) ===" -ForegroundColor Magenta
 
     Write-Host "[1/4] Bronze: menarik event baru dari Kafka ($KafkaBootstrap)..." -ForegroundColor Cyan
     docker compose run --rm -e "KAFKA_BOOTSTRAP=$KafkaBootstrap" spark platform/spark/bronze_stream.py --once --checkpoint $Checkpoint
@@ -66,7 +70,34 @@ try {
         & (Join-Path $PSScriptRoot "refresh_dq.ps1")
     }
 
-    Write-Host "`nSelesai! Silakan refresh https://localhost/ di browser." -ForegroundColor Green
+    $elapsed = [math]::Round(((Get-Date) - $startedAt).TotalSeconds, 1)
+    Write-Host "`nSiklus selesai dalam ${elapsed}s! Silakan refresh https://localhost/ di browser." -ForegroundColor Green
+}
+
+try {
+    $etlPassword = Get-ServicePassword -KeyName "SVC_ETL_PASSWORD"
+    $env:SVC_ETL_PASSWORD = $etlPassword
+
+    if (-not $Loop) {
+        Invoke-LiveRefresh
+        return
+    }
+
+    Write-Host "Mode LOOP aktif (jeda ${IntervalMinutes} menit antar siklus). Tekan Ctrl+C untuk berhenti." -ForegroundColor Yellow
+    Write-Host "Catatan: jangan jalankan 2 terminal refresh_live.ps1 bersamaan agar checkpoint Delta tidak bentrok." -ForegroundColor Yellow
+
+    while ($true) {
+        try {
+            Invoke-LiveRefresh
+        }
+        catch {
+            Write-Warning "Siklus gagal: $($_.Exception.Message). Akan dicoba lagi pada siklus berikutnya."
+        }
+
+        $nextRun = (Get-Date).AddMinutes($IntervalMinutes)
+        Write-Host "Menunggu ${IntervalMinutes} menit (siklus berikutnya sekitar $($nextRun.ToString('HH:mm:ss')))..." -ForegroundColor DarkGray
+        Start-Sleep -Seconds ($IntervalMinutes * 60)
+    }
 }
 finally {
     Remove-Item Env:SVC_ETL_PASSWORD -ErrorAction SilentlyContinue

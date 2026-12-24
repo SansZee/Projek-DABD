@@ -1,3 +1,0 @@
-recorded_at,git_commit,model,train_rows,test_rows,repeats,mae,rmse,mape,fit_ms,infer_p50_ms,infer_p95_ms
-2026-12-21T06:07:32.338381+00:00,4b2c131,baseline_seasonal_naive,9,3,3,1392.5556,1436.1834,850.5098,0.0,0.8996,11.2141
-2026-12-21T06:07:32.338381+00:00,4b2c131,candidate_hist_gbdt,9,3,3,1236.4204,1276.2142,755.5055,2777.0778,703.1109,1515.3756
